@@ -439,6 +439,31 @@ aprovada; peça morta sai do total (a OP de retrabalho que nasce dela entra).
 - Cronograma Plan.: a barra do pé da tela e a tabela rolam juntas sem uma
   puxar a outra de volta (quem manda é a que está sendo mexida).
 
+## 4.1.15 Janela da OP na Carga Máquina e Carga Fábrica no mesmo modelo
+
+- Janela da OP (Carga Máquina): maior (900 px), sem a descrição da operação e
+  sem o roteiro (as OPs do Protheus não trazem o roteiro). Mostra o nome do
+  equipamento (do projeto) e o da peça; dados da OP (commessa, nº da OP,
+  desenho, nº do produto); previsto (início, fim, horas); e os ajustes do
+  programador (início, horas, congelar, urgência, programação especial). Só
+  o botão "Fechar". Finalizar e tirar da máquina: arrastando o cartão.
+- Carga Fábrica (caldeiraria) no modelo da Carga Máquina: abas Programação por
+  empresa · Mapa de fabricação · Recursos; números como texto no topo.
+- Seletor: cada empresa é um grupo com "Empresa toda" e as etapas que ela tem
+  (com as pessoas). Escolher uma etapa mostra só as OPs naquela etapa.
+- Quadro: Aguardando (todas as OPs em aberto; marcar várias da mesma commessa e
+  "Programar"), Programadas (da empresa, com a barrinha das etapas, a etapa
+  atual, pessoas e situação; clique abre a OP) e Finalizadas (baixa do CQ ou
+  encerradas nos últimos 7 dias). Arrastar de Aguardando para Programadas abre
+  a janela de programação já com a empresa (e a etapa) escolhida.
+- Mapa de fabricação: linhas empresa × etapa, dias nas colunas (4 semanas, com
+  ◀ Hoje ▶); cada bloco é uma etapa da OP (ou grupo) com as pessoas; setas
+  ligam as etapas da mesma OP; clique mostra o caminho (Esc ou ✕ voltam).
+  Visões Geral (todas as empresas, padrão) e Por empresa.
+- Aba Recursos: a carga semanal, a ocupação por dia (pessoas em uso / da
+  empresa) e os cadastros (empresas, pessoas, dias de trabalho). A antiga aba
+  "Lista" saiu (o quadro faz o papel dela).
+
 ## 4.1.11 Visual (estilo do Rostag Systems)
 
 - Fundo branco gelo liso, azul royal e celeste (tema escuro azul-marinho),
