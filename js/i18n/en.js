@@ -401,7 +401,7 @@ export default {
   'x.pularConteudo':'Skip to content',
   'fab.rLista':'Progress list: {0} rows ({1} purchased items)', 'fab.rPintura':'Painting work order {0}',
   'fab.erroListaGrande':'The sheet is too big to keep as a progress list (max. 1,500 rows).', 'fab.erroLista':'Work orders saved, but the progress list was not. Try again.',
-  'fab.pecasDeN':'{0}/{1} pcs', 'fab.pecasRnc':'{0} pcs in NCR', 'fab.roteiro':'{0} operations · {1} h', 'fab.qtdRnc':'{0} in NCR',
+  'fab.pecasDeN':'{0}/{1} pcs', 'fab.pecasRnc':'{0} pcs in NCR', 'fab.roteiro':'{0} resources · {1} h', 'fab.qtdRnc':'{0} in NCR',
   'ar.planDetP':'Pieces · {0} of {1} done', 'ar.planAreaP':'{0} of {1} pieces done · {2} in NCR · {3} work orders open',
   'cqp.retrabalhoPecas':'{0} pieces in NCR now · {1} rejected this month', 'rf.campo.qtdNc':'non-conforming quantity (1 up to the work order qty)',
   'pdf.titulo':'Import work order PDF', 'pdf.arquivos':'PDF FILES', 'pdf.gravar0':'Save operations', 'pdf.gravar':'Save operations ({0})',
@@ -424,7 +424,7 @@ export default {
   'fin.romaneio':'⭳ Export packing list',
   'tec.checklist':'CHECKLIST', 'tec.planilha':'BOM', 'tec.ops':'WORK ORDERS', 'esp.subir':'⭱ Upload sheet (BOM)',
   'lops.pdf':'⭱ Work order PDFs', 'lops.manual':'✎ New work order', 'fin.g.andamento':'In progress', 'fin.g.rnc':'In NCR', 'fin.ops':'work orders',
-  'lops.alerta.semRoteiro':'⚠ No routing', 'lops.alerta.foraPlanilha':'➕ Not in the sheet',
+  'lops.alerta.semRoteiro':'⚠ No route', 'lops.alerta.foraPlanilha':'➕ Not in the sheet',
   // custom sheet, purchased items and services
   'tec.comerciais':'PURCHASED ITEMS', 'tec.servicos':'SERVICES', 'com.abrir':'Orders and arrivals', 'serv.abrir':'Shipments and returns',
   'ac.planilha':'📋 BOM', 'ac.comerciais':'🔩 Purchased items', 'ac.servicos':'🚚 Services',
@@ -632,7 +632,7 @@ export default {
   'ur.feito':'ALREADY DONE (hh:mm)', 'ur.falta':'LEFT', 'ur.volta':'THE INTERRUPTED ORDER GOES BACK TO THE QUEUE', 'ur.depois':'right after the urgent one', 'ur.fimFila':'at the end of the queue', 'ur.passar':'🚨 Jump ahead',
   'ur.erroFeito':'Done must be less than the total ({0}).', 'ur.ok':'Order {0} on the machine now ({1}).',
   'pe.botao':'⚙ Special scheduling', 'pe.titulo':'⚙ Special scheduling — order {0}', 'pe.sub':'{0} · {1} · {2} piece(s)', 'pe.maquinas':'Machine(s)', 'pe.pc':'{0} pcs', 'pe.foraFila':'not queued ({0})',
-  'pe.dividir':'Split', 'pe.desfazer':'undo split', 'pe.semRoteiro':'The order has no machine operations in the routing.', 'pe.dividirTit':'Split operation {0} between machines', 'pe.pecas':'Pieces',
+  'pe.dividir':'Split', 'pe.desfazer':'undo split', 'pe.semRoteiro':'The order has no machine resources in its route.', 'pe.dividirTit':'Split operation {0} between machines', 'pe.pecas':'Pieces',
   'pe.pcDe':'of {0} pcs', 'pe.furar':'Jump the queue', 'pe.fim':'End of queue', 'pe.addMaq':'+ machine…', 'pe.soma':'Sum: {0} of {1} pieces', 'pe.aplicar':'Apply split',
   'pe.erroSoma':'Pieces must add up to the order total ({0} of {1}) and each machine needs at least 1.', 'pe.ok':'Order {0} split into {1} machine(s).', 'pe.furouOk':'The queue was rescheduled.', 'pe.desfeito':'Split undone.',
   'pe.ondeTit':'Where in the queue?', 'pe.ondeQ':'The {0} part: jump the queue (right after the order on the machine, the rest rescheduled) or go to the end of the queue?',
@@ -680,4 +680,5 @@ export default {
   'btn.maisFiltros':'More filters',
   'cm.secAjustes':'Scheduler adjustments', 'cm.secDadosOp':'Order data', 'cm.secPrevisto':'Planned', 'cm.nOp':'Order no.', 'cm.nProduto':'Product no.', 'cm.inicioPrev':'Planned start', 'cm.fimPrevisto':'Planned end', 'cm.horasPrev':'Planned hours', 'cm.dicaArrastarOp':'To finish, drag the card to "Finished"; to take it off the machine, back to "Waiting".',
   'cf.aba2.plan':'Schedule by company', 'cf.aba2.mapa':'Production map', 'cf.aba2.recursos':'Resources', 'cf.kAguardandoTxt':'waiting · {0}', 'cf.kFabricacaoTxt':'in production', 'cf.kAtrasadasTxt':'late', 'cf.kSemRecursoTxt':'no resource', 'cf.empresaToda':'Whole company', 'cf.chipEmp':'{0} order(s) · {1} people', 'cf.selOp':'Tick order {0}', 'cf.ateDia':'until {0}', 'cf.aguardaCq':'stages done · waiting QC', 'cf.encerrada':'closed', 'cf.baixaCq':'QC release', 'cf.semProgEmp':'No order scheduled for this company — drag from "Waiting".', 'cf.semFinalizadas':'No order finished in the last days.', 'cf.ultimosDias':'last {0} days', 'cf.dicaArrastar':'drag an order from "Waiting" to "Scheduled" to choose people and dates', 'cf.mesmaCommessa':'Tick orders of the same commessa to schedule them together.', 'cf.empresaEtapa':'COMPANY · STAGE', 'cf.todasEmpresas2':'all companies', 'cf.mapaNota2':'each block is an order stage with its people · arrows link stages of the same order · click to see the path · Esc goes back', 'cf.mapaV.geral':'Overall', 'cf.mapaV.empresa':'By company', 'cf.mapaVazio2':'No company stage in this period.', 'cf.ocupacaoTit':'Daily occupation (people in use / company people)',
+  'opd.percurso':'Route', 'cm.secPercurso':'Route', 'cm.recurso':'Resource', 'lops.roteiro':'Route', 'lops.badge.semRoteiro':'no route — no resource defined', 'cm.semPercursoN':'{0} order(s) without a machine route — they go to no queue (click to see)', 'cm.semPercursoSetores':'resource(s) that are not registered machines: {0}', 'cm.semPercursoVazio':'no resource defined', 'cm.esperaDe':'waits for {0} ({1})', 'cm.seqTit':'Out of route sequence', 'cm.seqAviso':'Order {0} — the route is {1}. {2} ends at {3}: {4} cannot start before that. It will be scheduled after {2}.', 'cm.seqOk':'Schedule after {0}',
 };

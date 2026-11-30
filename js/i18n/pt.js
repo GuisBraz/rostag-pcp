@@ -628,7 +628,7 @@ export default {
   'fab.rLista':'Lista de avanço: {0} linhas ({1} itens comerciais)', 'fab.rPintura':'OP de pintura {0}',
   'fab.erroListaGrande':'A planilha é grande demais para guardar como lista de avanço (máx. 1.500 linhas). Tire as linhas sobrando e envie de novo.',
   'fab.erroLista':'As OPs foram gravadas, mas a lista de avanço não. Tente enviar de novo.',
-  'fab.pecasDeN':'{0}/{1} peças', 'fab.pecasRnc':'{0} peças em RNC', 'fab.roteiro':'{0} operações · {1} h', 'fab.qtdRnc':'{0} em RNC',
+  'fab.pecasDeN':'{0}/{1} peças', 'fab.pecasRnc':'{0} peças em RNC', 'fab.roteiro':'{0} recursos · {1} h', 'fab.qtdRnc':'{0} em RNC',
   'ar.planDetP':'Peças · {0} de {1} feitas', 'ar.planAreaP':'{0} de {1} peças feitas · {2} em RNC · {3} OPs em aberto',
   'cqp.retrabalhoPecas':'{0} peças em RNC agora · {1} reprovadas no mês',
   'rf.campo.qtdNc':'quantidade não conforme (1 até a qtd. da OP)',
@@ -724,7 +724,7 @@ export default {
   'esp.semListaSubir':'A BOM deste projeto ainda não foi enviada. Use "⭱ Subir planilha (BOM)".',
   'lops.tituloProjeto':'Ordens de Produção — {0}', 'lops.titulo.andamento':'OPs em andamento', 'lops.titulo.rnc':'OPs em RNC — aguardando disposição',
   'lops.sub':'Só projetos em andamento.', 'lops.todosProjetos':'Todos os projetos', 'lops.pdf':'⭱ PDF das OPs', 'lops.manual':'✎ Nova OP',
-  'lops.roteiro':'Roteiro', 'lops.programacao':'Programação', 'lops.vazio':'Nenhuma OP ainda. Suba a planilha de avanço do projeto.',
+  'lops.roteiro':'Percurso', 'lops.programacao':'Programação', 'lops.vazio':'Nenhuma OP ainda. Suba a planilha de avanço do projeto.',
   'lops.resumo':'{0} OP(s) · avanço {1}% ({2} de {3} peças) · {4} peça(s) em RNC',
   'opd.semTexto':'O texto das instruções aparece quando o PDF da OP é importado de novo.',
   'pdf.sit.outraCommessa':'PDF da commessa {0}, não da {1} — importe no projeto certo',
@@ -732,8 +732,8 @@ export default {
   't.excluidoTudo':'Projeto {0} excluído, com {1} OP(s) e a lista de avanço.',
   'fin.g.andamento':'Em andamento', 'fin.g.rnc':'Em RNC', 'fin.ops':'OPs',
   // lista de OPs: ordenação, alertas e OP extra pelo PDF
-  'lops.ordenar':'Clique para ordenar (de novo: inverte)', 'lops.alerta.semRoteiro':'⚠ Sem roteiro', 'lops.alerta.foraPlanilha':'➕ Fora da planilha',
-  'lops.badge.semRoteiro':'sem roteiro — PDF não importado', 'lops.badge.foraPlanilha':'fora da planilha',
+  'lops.ordenar':'Clique para ordenar (de novo: inverte)', 'lops.alerta.semRoteiro':'⚠ Sem percurso', 'lops.alerta.foraPlanilha':'➕ Fora da planilha',
+  'lops.badge.semRoteiro':'sem percurso — nenhum recurso definido', 'lops.badge.foraPlanilha':'fora da planilha',
   'pdf.sit.nova':'Não está na planilha de avanço: entra como OP extra.', 'pdf.resumoNovas':'{0} OP(s) extra(s), fora da planilha',
   'pdf.criadas':'{0} OP(s) extra(s) criada(s).', 'notif.opsExtras':'{0}: {1} OP(s) extra(s) entraram pelo PDF, fora da planilha de avanço.',
   // planilha personalizada, itens comerciais e serviços
@@ -943,7 +943,7 @@ export default {
   'ur.feito':'JÁ FEITO (hh:mm)', 'ur.falta':'FALTA', 'ur.volta':'A OP INTERROMPIDA VOLTA PARA A FILA', 'ur.depois':'logo depois da urgente', 'ur.fimFila':'no fim da fila', 'ur.passar':'🚨 Passar na frente',
   'ur.erroFeito':'O já feito tem que ser menor que o total ({0}).', 'ur.ok':'OP {0} em máquina agora ({1}).',
   'pe.botao':'⚙ Programação especial', 'pe.titulo':'⚙ Programação especial — OP {0}', 'pe.sub':'{0} · {1} · {2} peça(s)', 'pe.maquinas':'Máquina(s)', 'pe.pc':'{0} pç', 'pe.foraFila':'fora da fila ({0})',
-  'pe.dividir':'Dividir', 'pe.desfazer':'desfazer divisão', 'pe.semRoteiro':'A OP não tem operações de máquina no roteiro.', 'pe.dividirTit':'Dividir a operação {0} entre máquinas', 'pe.pecas':'Peças',
+  'pe.dividir':'Dividir', 'pe.desfazer':'desfazer divisão', 'pe.semRoteiro':'A OP não tem recursos de máquina no percurso.', 'pe.dividirTit':'Dividir a operação {0} entre máquinas', 'pe.pecas':'Peças',
   'pe.pcDe':'de {0} pç', 'pe.furar':'Furar fila', 'pe.fim':'Fim da fila', 'pe.addMaq':'+ máquina…', 'pe.soma':'Soma: {0} de {1} peças', 'pe.aplicar':'Aplicar divisão',
   'pe.erroSoma':'As peças têm que somar o total da OP ({0} de {1}) e cada máquina precisa de pelo menos 1.', 'pe.ok':'OP {0} dividida em {1} máquina(s).', 'pe.furouOk':'A fila foi reprogramada.', 'pe.desfeito':'Divisão desfeita.',
   'pe.ondeTit':'Onde entra na fila?', 'pe.ondeQ':'A parte da {0}: furar a fila (entra logo depois da OP em máquina e o resto é reprogramado) ou ir para o fim da fila?',
@@ -991,4 +991,5 @@ export default {
   'btn.maisFiltros':'Mais filtros',
   'cm.secAjustes':'Ajustes do programador', 'cm.secDadosOp':'Dados da OP', 'cm.secPrevisto':'Previsto', 'cm.nOp':'Nº da OP', 'cm.nProduto':'Nº do produto', 'cm.inicioPrev':'Início previsto', 'cm.fimPrevisto':'Fim previsto', 'cm.horasPrev':'Horas previstas', 'cm.dicaArrastarOp':'Para finalizar, arraste o cartão para "Finalizadas"; para tirar da máquina, de volta para "Aguardando".',
   'cf.aba2.plan':'Programação por empresa', 'cf.aba2.mapa':'Mapa de fabricação', 'cf.aba2.recursos':'Recursos', 'cf.kAguardandoTxt':'aguardando · {0}', 'cf.kFabricacaoTxt':'em fabricação', 'cf.kAtrasadasTxt':'atrasadas', 'cf.kSemRecursoTxt':'sem recurso', 'cf.empresaToda':'Empresa toda', 'cf.chipEmp':'{0} OP(s) · {1} pessoas', 'cf.selOp':'Marcar a OP {0}', 'cf.ateDia':'até {0}', 'cf.aguardaCq':'etapas feitas · aguarda o CQ', 'cf.encerrada':'encerrada', 'cf.baixaCq':'baixa do CQ', 'cf.semProgEmp':'Nenhuma OP programada nesta empresa — arraste de "Aguardando".', 'cf.semFinalizadas':'Nenhuma OP finalizada nos últimos dias.', 'cf.ultimosDias':'últimos {0} dias', 'cf.dicaArrastar':'arraste uma OP de "Aguardando" para "Programadas" para escolher pessoas e datas', 'cf.mesmaCommessa':'Marque OPs da mesma commessa para programar juntas.', 'cf.empresaEtapa':'EMPRESA · ETAPA', 'cf.todasEmpresas2':'todas as empresas', 'cf.mapaNota2':'cada bloco é uma etapa da OP com as pessoas · setas ligam as etapas da mesma OP · clique para ver o caminho · Esc volta', 'cf.mapaV.geral':'Geral', 'cf.mapaV.empresa':'Por empresa', 'cf.mapaVazio2':'Nenhuma etapa de empresa neste período.', 'cf.ocupacaoTit':'Ocupação por dia (pessoas em uso / pessoas da empresa)',
+  'opd.percurso':'Percurso', 'cm.secPercurso':'Percurso', 'cm.recurso':'Recurso', 'cm.semPercursoN':'{0} OP(s) sem percurso de máquina — não entram em nenhuma fila (clique para ver)', 'cm.semPercursoSetores':'recurso(s) que não é máquina cadastrada: {0}', 'cm.semPercursoVazio':'nenhum recurso definido', 'cm.esperaDe':'espera {0} ({1})', 'cm.seqTit':'Fora da sequência do percurso', 'cm.seqAviso':'OP {0} — o percurso é {1}. {2} termina em {3}: {4} não pode começar antes disso. Ela será programada para depois de {2}.', 'cm.seqOk':'Programar depois de {0}',
 };

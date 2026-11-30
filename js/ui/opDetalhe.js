@@ -75,6 +75,9 @@ export function render() {
       (o.proximoPasso ? linha(T('passo.pergunta'), esc(T('passo.' + o.proximoPasso))) : '') +
       linha(T('opd.prazoProjeto'), p && p.prodFim ? br(p.prodFim) : '—') +
       (o.area === 'caldeiraria' ? linha(T('prog.terceirizada'), prog ? esc(prog.terceirizada || '—') + ' · ' + esc(T('prog.ate', br(prog.previsaoFim))) : '—') : '') +
+      (o.area === 'usinagem' ? linha(T('opd.percurso'), (o.operacoes || []).length
+        ? esc(o.operacoes.map(function (x) { return x.setor + ' ' + numeroBr(Number(x.horas) || 0) + ' h'; }).join(' → '))
+        : '<span class="av-rnc-txt">' + esc(T('lops.badge.semRoteiro')) + '</span>') : '') +
       (o.area === 'usinagem' ? linha(T('prog.naFila'), fila.length ? esc(fila.join(', ')) : '—') : '') +
       (o.area === 'usinagem' ? linha(T('prog.horas'), numeroBr(Math.round(horasPrev * 100) / 100) + ' h' + (o.horasReais != null ? ' · ' + esc(T('prog.reais', numeroBr(o.horasReais))) : '')) : '') +
       linha(T('opd.baixaCq'), o.finalizadoEm ? esc((o.finalizadoPorNome || '—') + ' · ' + dataHora(o.finalizadoEm)) : '—') +
@@ -82,15 +85,6 @@ export function render() {
       (o.destino ? linha(T('fin.destino'), esc(T('fin.g.' + o.destino))) : '') +
       (textoEtapas(o) ? linha(T('opd.proximo'), esc(textoEtapas(o))) : '') +
     '</div></div>';
-  if (Array.isArray(o.operacoes) && o.operacoes.length) {
-    html += '<div class="panel-title opd-sec">' + esc(T('opd.roteiro')) + '</div><div class="table-wrap"><table class="opd-tab"><thead><tr><th>Nº</th><th>' +
-      esc(T('opd.setor')) + '</th><th>' + esc(T('opd.etapa')) + '</th><th class="num">h</th></tr></thead><tbody>' +
-      o.operacoes.map(function (x) {
-        return '<tr><td class="mono">' + esc(x.n) + '</td><td><b>' + esc(x.setor) + '</b>' +
-          (x.texto ? '<div class="opd-texto">' + esc(x.texto) + '</div>' : '') + '</td><td>' + esc(x.etapa || '') + '</td><td class="num">' + numeroBr(x.horas) + '</td></tr>';
-      }).join('') + '</tbody></table></div>' +
-      (o.operacoes.some(function (x) { return x.texto; }) ? '' : '<div class="hint-txt">' + esc(T('opd.semTexto')) + '</div>');
-  }
   if (rncs.length) {
     html += '<div class="panel-title opd-sec">' + esc(T('opd.rncs')) + '</div>' + rncs.map(function (r) {
       return '<div class="opd-rnc"><b class="mono">RNC ' + esc(r.numero) + '</b> · ' + esc(r.descricao || '—') +

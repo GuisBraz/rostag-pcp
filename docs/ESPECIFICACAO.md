@@ -464,6 +464,28 @@ aprovada; peça morta sai do total (a OP de retrabalho que nasce dela entra).
   empresa) e os cadastros (empresas, pessoas, dias de trabalho). A antiga aba
   "Lista" saiu (o quadro faz o papel dela).
 
+## 4.1.16 Percurso da OP (sem o texto do roteiro) e sequência na Carga Máquina
+
+- A OP vem com o percurso (recursos na ordem, com as horas: FOREST → AJUSTAGEM
+  → CONTROLE), sem o texto do que fazer em cada máquina. O texto do roteiro
+  saiu de todas as telas e não é mais guardado ao importar o PDF; onde havia o
+  roteiro, aparece o percurso (janela da OP, lista de OPs, Carga Máquina,
+  programação especial).
+- OP sem recurso de máquina no percurso (nenhum recurso, ou só recursos que não
+  são máquinas cadastradas) não entra em nenhuma máquina: aparece no aviso
+  vermelho "OP(s) sem percurso de máquina" no topo da Carga Máquina, com o
+  motivo; na lista de OPs, "sem percurso".
+- Sequência: ao incluir ou reordenar uma operação, se o recurso anterior do
+  percurso ainda não terminou nesse horário, aparece o aviso "Fora da
+  sequência do percurso" (programar depois do anterior ou cancelar); o início
+  digitado antes do fim do anterior é recusado. O cartão que espera o anterior
+  mostra "⏳ espera FOREST (data)".
+- Programação especial: divide a operação de um recurso entre máquinas do
+  mesmo tipo (ex.: Forest, San Rocco, Permac), peças por máquina.
+- OP em tela cheia na Carga Máquina, com os textos centralizados: equipamento
+  e peça no topo; cartões Dados da OP, Previsto e Percurso (máquina atual
+  marcada, feitas com ✓); Ajustes do programador; só "Fechar" (Esc fecha).
+
 ## 4.1.11 Visual (estilo do Rostag Systems)
 
 - Fundo branco gelo liso, azul royal e celeste (tema escuro azul-marinho),

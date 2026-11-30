@@ -208,7 +208,7 @@ export function chaveItem(opId, n) { return opId + '#' + (n == null ? '*' : n); 
 // Operações agendáveis da OP: [{ n, setor, texto, horas }] (n = índice no roteiro).
 export function operacoesDaOp(o) {
   if (Array.isArray(o.operacoes) && o.operacoes.length) {
-    return o.operacoes.map(function (x, n) { return { n: n, setor: x.setor || '', texto: x.texto || x.setor || '', horas: Number(x.horas) || 0, num: x.n || String(n + 1) }; });
+    return o.operacoes.map(function (x, n) { return { n: n, setor: x.setor || '', texto: x.setor || '', horas: Number(x.horas) || 0, num: x.n || String(n + 1) }; });
   }
   return [{ n: null, setor: '', texto: '', horas: Number(o.horasPrevistas) || 0, num: '' }];
 }
@@ -343,9 +343,10 @@ export function agendarTudo(maquinas, opsPorId, projetosPorId, mapa, agora) {
         // ✔ finalizada nesta máquina pelo programador: não ocupa mais a máquina
         if (item.feita) return Object.assign(comum, { concluida: true, feita: item.feita });
         if (s === 'baixaCq' || s === 'encerrada' || s === 'morta') return Object.assign(comum, { concluida: true });
-        let depois = null;
-        if (n != null) for (let k = n - 1; k >= 0; k--) { const f = fins[chaveItem(o.id, k)]; if (f != null) { depois = f; break; } }
-        const ini = proximoMinuto(Math.max(livre, inicioFixo ? minutosDe(inicioFixo) : livre, depois == null ? livre : depois), m);
+        let depois = null, kDep = null;
+        if (n != null) for (let k = n - 1; k >= 0; k--) { const f = fins[chaveItem(o.id, k)]; if (f != null) { depois = f; kDep = k; break; } }
+        const semDep = Math.max(livre, inicioFixo ? minutosDe(inicioFixo) : livre);
+        const ini = proximoMinuto(Math.max(semDep, depois == null ? livre : depois), m);
         const conta = somarMinutos(ini, Math.round(horas * 60), m, paradasDoItem(item));
         livre = conta.fim;
         // operação dividida em várias máquinas: a seguinte espera a parte que termina por último
@@ -354,6 +355,8 @@ export function agendarTudo(maquinas, opsPorId, projetosPorId, mapa, agora) {
         const inicioDt = dataHoraDe(ini), fimDt = dataHoraDe(conta.fim);
         return Object.assign(comum, { inicio: inicioDt.slice(0, 10), fim: fimDt.slice(0, 10), inicioDt: inicioDt, fimDt: fimDt, porDia: conta.porDia,
           empurrada: !!(inicioFixo && dataHoraDe(minutosDe(inicioFixo)) !== inicioDt), depoisDe: depois == null ? null : dataHoraDe(depois).slice(0, 10),
+          // espera a operação anterior da OP (o recurso anterior do percurso) terminar
+          espera: depois != null && depois > semDep, anterior: depois == null ? null : { n: kDep, fimDt: dataHoraDe(depois) },
           atraso: false, atrasoItem: !!(prazo && fimDt.slice(0, 10) > prazo) });
       });
     });
@@ -483,6 +486,8 @@ export function aguardandoNaMaquina(maquina, ops, maquinas, mapa, area) {
     // OP inteira já na fila: nada a programar
     if (naFila[chaveItem(o.id, null)]) return;
     const deMaq = opsDeMaquina(o, maquinas, mapa);
+    // sem recurso de máquina no percurso: não entra em nenhuma máquina (aparece em "sem percurso")
+    if (!deMaq.length) return;
     const primeira = deMaq.find(function (y) { return !naFila[chaveItem(o.id, y.n)]; });
     operacoesDaOp(o).forEach(function (x) {
       if (naFila[chaveItem(o.id, x.n)]) return;
@@ -491,6 +496,22 @@ export function aguardandoNaMaquina(maquina, ops, maquinas, mapa, area) {
       if (x.n == null && Array.isArray(o.operacoes) && o.operacoes.length) return;
       r.push({ op: o, operacao: x, chave: chaveItem(o.id, x.n) });
     });
+  });
+  return r;
+}
+
+// OPs da área que não entram em nenhuma máquina: sem recurso no percurso, ou com
+// recursos que não são máquinas cadastradas. Ficam à vista como erro.
+export function semPercurso(ops, maquinas, mapa, area) {
+  const ar = area || 'usinagem', naFila = {};
+  (maquinas || []).forEach(function (m) { (m.fila || []).forEach(function (f) { naFila[f.opId] = true; }); });
+  const r = [];
+  (ops || []).forEach(function (o) {
+    if (o.area !== ar || naFila[o.id] || !emProducao(o)) return;
+    const s = situacao(o, false);
+    if (s !== 'programada' && s !== 'emAberto') return;
+    if (opsDeMaquina(o, maquinas, mapa).length) return;
+    r.push({ op: o, setores: (Array.isArray(o.operacoes) ? o.operacoes : []).map(function (x) { return x.setor; }).filter(Boolean) });
   });
   return r;
 }
