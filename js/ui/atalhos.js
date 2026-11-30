@@ -69,7 +69,7 @@ export function iniciarAtalhos() {
       if (document.querySelector('.filter-panel.open, .notif-panel.open')) { fecharPopups(); return; }
       if (appVisivel() && reagendarAberto()) { fecharReagendar(); return; }
       // Mapa de fabricação: fecha o caminho da OP e volta ao mapa completo
-      const fecharCaminho = appVisivel() && !digitando(e) && document.querySelector('.cm-caminho [data-acao="geralSelCargaMaq"]');
+      const fecharCaminho = appVisivel() && !digitando(e) && document.querySelector('.cm-caminho [data-acao="geralSelCargaMaq"], .cf-caminho [data-acao="selMapaCargaFab"][data-arg=""]');
       if (fecharCaminho) { e.preventDefault(); fecharCaminho.click(); return; }
       if (appVisivel() && estado.idDetalhe && !digitando(e)) irPara('projetos');
       return;

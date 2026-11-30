@@ -917,24 +917,31 @@ function popupPgm(m, it) {
     '</dl></div>';
   $('cm-dia-ver').dataset.arg = m.id;
   $('cm-dia-abrir').hidden = true;
+  $('cm-dia-ver').hidden = false;
+  document.querySelector('#modal-cm-dia .modal-box').classList.remove('cm-op-grande');
   abrirModal('modal-cm-dia');
 }
-function acoesPopup(m, it) {
+// O que o programador muda na OP: início, horas, congelar, urgência e programação especial.
+// (Finalizar e tirar da máquina: arrastando o cartão para "Finalizadas" ou "Aguardando".)
+function ajustesPopup(m, it) {
   if (!podeEditar() || corte()) return '';
   const arg = esc(m.id) + '" data-arg2="' + esc(Prog.chaveItem(it.opId, it.n));
   const gelo = !!it.congelada;
-  return '<div class="cm-dia-sec">' + esc(T('cm.secAcoes')) + '</div><div class="cmk-acoes">' +
-    '<label class="cmk-horas">' + esc(T('cm.horas')) + ' <input type="text" inputmode="numeric" class="cm-horas' + (it.horas > 0 ? '' : ' cm-horas-falta') + '" value="' + esc(it.horas > 0 ? horasHM(it.horas) : '') + '" placeholder="hh:mm" data-change="horasCargaMaq" data-arg="' + arg + '" aria-label="' + esc(T('cm.horas')) + '"></label>' +
-    '<button type="button" class="btn btn-success btn-mini" data-acao="finalizarOpCargaMaq" data-arg="' + arg + '">✔ ' + esc(T('cm.finalizarOp')) + '</button>' +
+  const dicaIni = [it.inicioFixo ? '' : T('cm.inicioAuto'), it.empurrada ? T('cm.empurrada', brDt(it.inicioFixo)) : ''].filter(Boolean).join(' · ');
+  return '<div class="cm-dia-sec">' + esc(T('cm.secAjustes')) + '</div>' +
+    '<div class="cm-op-ajustes">' +
+      '<label>' + esc(T('prog.inicio')) + campoDt(it.inicioDt, 'inicioCargaMaq', arg, T('prog.inicio'), dicaIni, it.empurrada ? ' cm-empurrada' : '') + '</label>' +
+      '<label>' + esc(T('cm.horas')) + '<input type="text" inputmode="numeric" class="cm-horas' + (it.horas > 0 ? '' : ' cm-horas-falta') + '" value="' + esc(it.horas > 0 ? horasHM(it.horas) : '') + '" placeholder="hh:mm" data-change="horasCargaMaq" data-arg="' + arg + '" aria-label="' + esc(T('cm.horas')) + '"></label>' +
+    '</div><div class="cmk-acoes">' +
     (gelo ? '<button type="button" class="btn btn-outline btn-mini" data-acao="retomarCargaMaq" data-arg="' + arg + '">▶ ' + esc(T('cm.retomar')) + '</button>'
       : '<button type="button" class="btn btn-outline btn-mini" data-acao="congelarCargaMaq" data-arg="' + arg + '">❄ ' + esc(T('cm.congelar')) + '</button>') +
     '<button type="button" class="btn btn-outline btn-mini" data-acao="urgenciaCargaMaq" data-arg="' + arg + '">🚨 ' + esc(T('cm.urgente')) + '</button>' +
     ((it.op.operacoes || []).length ? '<button type="button" class="btn btn-outline btn-mini" data-acao="abrirProgEspecial" data-arg="' + esc(it.op.id) + '">⚙ ' + esc(T('pe.botao')) + '</button>' : '') +
-    '<button type="button" class="btn btn-outline btn-mini cmk-tirar" data-acao="tirarCargaMaq" data-arg="' + arg + '">' + esc(T('cm.tirar')) + '</button></div>';
+    '</div><div class="hint-txt cm-op-dica">' + esc(T('cm.dicaArrastarOp')) + '</div>';
 }
+// Pop-up do cartão: os dados da OP, o previsto e os ajustes do programador
 function popupOp(mid, chave) {
   const m = maquina(mid); if (!m) return;
-  $('cm-dia-abrir').hidden = false;
   const itP = (agendasAtuais()[m.id] || []).find(function (x) { return Prog.chaveItem(x.opId, x.n) === chave; });
   if (itP && itP.op && itP.op.ehPgm) { popupPgm(m, itP); return; }
   const fila = (agendasAtuais()[m.id] || []).filter(function (it) { return it.op && !it.ausente && !it.concluida; })
@@ -945,30 +952,28 @@ function popupOp(mid, chave) {
   const naMaq = fila[0] && Prog.chaveItem(fila[0].opId, fila[0].n) === chave, semH = !(it.horas > 0);
   const sit = semH ? 'semhoras' : (naMaq ? 'maquina' : 'aguardando');
   const fim = it.fimAjustado || it.fimDt;
-  const dado = function (r, v, cls) { return v == null || v === '' ? '' : '<div><dt>' + esc(r) + '</dt><dd' + (cls ? ' class="' + cls + '"' : '') + '>' + v + '</dd></div>'; };
+  const dado = function (r, v, cls) { return '<div><dt>' + esc(r) + '</dt><dd' + (cls ? ' class="' + cls + '"' : '') + '>' + (v == null || v === '' ? '—' : v) + '</dd></div>'; };
   $('cm-dia-titulo').textContent = T('cm.opTit', o.numero);
   $('cm-dia-sub').textContent = m.nome + ' · ' + tipoDe(m);
-  $('cm-dia-lista').innerHTML = '<div class="cm-dia-op' + (it.atraso ? ' cm-atraso' : '') + '" style="--cor:' + corOp(o.id) + '">' +
-    '<div class="cm-dia-topo"><b class="mono">' + esc(o.numero) + '</b><span class="pill-cm cm-p-' + sit + '">' + esc(semH ? T('cm.semHorasCurto') : T(naMaq ? 'cm.emMaquina' : 'cm.aguardandoSit')) + '</span></div>' +
-    '<div class="cm-dia-desc">' + esc(o.descricao || o.desenho || '') + '</div>' +
-    '<div class="cm-dia-sec">' + esc(T('cm.secProg')) + '</div><dl class="cm-dia-dados">' +
-      dado(T('cm.operacao'), esc(nomeOperacao(it))) +
-      dado(T('prog.inicio'), esc(brDt(it.inicioDt)), 'mono') +
-      dado(T('cm.fimPrev'), esc(brDt(fim)) + (it.fimAjustado ? ' <small>(' + esc(T('cm.aMao')) + ')</small>' : ''), 'mono') +
-      dado(T('cm.horas'), it.horas > 0 ? esc(horasHM(it.horas)) : '—', 'mono') +
-      dado(T('cm.prazo'), it.prazo ? esc(br(it.prazo)) : '—', 'mono' + (it.atraso ? ' cm-dia-atraso' : '')) +
-    '</dl><div class="cm-dia-sec">' + esc(T('cm.secOp')) + '</div><dl class="cm-dia-dados">' +
-      dado(T('fab.cCommessa'), esc(nomeDaOp(o)) + (p && p.descricao ? ' — ' + esc(p.descricao) : ''), '') +
-      dado(T('fab.cDesenho'), o.desenho ? esc(o.desenho) + (o.posicao ? ' · ' + esc(T('pdf.pos', o.posicao)) : '') : '') +
-      dado(T('pdf.campo.produto'), o.produto ? esc(o.produto) : '') +
-      dado(T('fab.cQtd'), o.qtd != null ? numeroBr(o.qtd) : '', 'mono') +
-      dado(T('fab.cPeso'), o.pesoTotal ? numeroBr(o.pesoTotal) + ' kg' : '', 'mono') +
-      dado(T('opd.roteiro'), (o.operacoes || []).length ? esc((o.operacoes || []).map(function (x) { return x.setor + (x.horas > 0 ? ' ' + horasHM(Number(x.horas)) : ''); }).join(' → ')) : '') +
-      dado(T('av.cObs'), o.obs ? esc(o.obs) : '') +
+  $('cm-dia-lista').innerHTML = '<div class="cm-dia-op cm-op' + (it.atraso ? ' cm-atraso' : '') + '" style="--cor:' + corOp(o.id) + '">' +
+    '<div class="cm-op-topo"><div><div class="cm-op-eq">' + esc((p && p.descricao) || '—') + '</div>' +
+      (o.descricao ? '<div class="cm-op-peca">' + esc(o.descricao) + '</div>' : '') + '</div>' +
+      '<span class="pill-cm cm-p-' + sit + '">' + esc(semH ? T('cm.semHorasCurto') : T(naMaq ? 'cm.emMaquina' : 'cm.aguardandoSit')) + '</span></div>' +
+    '<div class="cm-dia-sec">' + esc(T('cm.secDadosOp')) + '</div><dl class="cm-dia-dados cm-op-dados">' +
+      dado(T('fab.cCommessa'), esc(nomeDaOp(o)), 'mono') +
+      dado(T('cm.nOp'), esc(o.numero), 'mono') +
+      dado(T('fab.cDesenho'), o.desenho ? esc(o.desenho) + (o.posicao ? ' · ' + esc(T('pdf.pos', o.posicao)) : '') : '', 'mono') +
+      dado(T('cm.nProduto'), o.produto ? esc(o.produto) : '', 'mono') +
+    '</dl><div class="cm-dia-sec">' + esc(T('cm.secPrevisto')) + '</div><dl class="cm-dia-dados cm-op-prev">' +
+      dado(T('cm.inicioPrev'), esc(brDt(it.inicioDt)), 'mono') +
+      dado(T('cm.fimPrevisto'), esc(brDt(fim)) + (it.fimAjustado ? ' <small>(' + esc(T('cm.aMao')) + ')</small>' : ''), 'mono') +
+      dado(T('cm.horasPrev'), it.horas > 0 ? esc(horasHM(it.horas)) : '', 'mono') +
     '</dl>' + (it.atraso ? '<div class="cm-dia-aviso">⚠ ' + esc(T('cm.passaPrazo', br(it.prazo))) + '</div>' : '') +
-    (semH ? '<div class="cm-dia-aviso">⚠ ' + esc(T('cm.semHoras')) + '</div>' : '') + acoesPopup(m, it) + '</div>';
-  $('cm-dia-ver').dataset.arg = m.id;
-  $('cm-dia-abrir').dataset.arg = o.id;
+    (semH ? '<div class="cm-dia-aviso">⚠ ' + esc(T('cm.semHoras')) + '</div>' : '') + ajustesPopup(m, it) + '</div>';
+  // janela maior e só com "Fechar"
+  document.querySelector('#modal-cm-dia .modal-box').classList.add('cm-op-grande');
+  $('cm-dia-abrir').hidden = true;
+  $('cm-dia-ver').hidden = true;
   abrirModal('modal-cm-dia');
 }
 
