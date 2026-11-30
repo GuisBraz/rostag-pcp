@@ -1840,7 +1840,7 @@ th button { justify-content: center; }
 .crono-item .data-fixa { color: var(--royal, var(--teal)); font-weight: 700; }
 
 /* ===== Cronograma de planejamento: a própria página (sem folha colada) ===== */
-#tab-linha { --cp-grupo: color-mix(in srgb, var(--ink) 20%, transparent); --cp-col: color-mix(in srgb, var(--ink) 8%, transparent);
+:root, #tab-linha { --cp-grupo: color-mix(in srgb, var(--ink) 20%, transparent); --cp-col: color-mix(in srgb, var(--ink) 8%, transparent);
   --cp-linha: color-mix(in srgb, var(--ink) 11%, transparent); --cp-folga: color-mix(in srgb, var(--ink) 5%, transparent);
   --cp-hover: color-mix(in srgb, var(--ink) 4%, var(--bg)); --cp-pc: #D9791F; --cp-emb: var(--ink); --cp-hoje: #C2552B; }
 .cp-pagina { padding: 4px 0 24px; }
@@ -1971,3 +1971,55 @@ body.imprimindo-cp .cp-fixa { position: static; }
 .fm-janela:empty { display: none; }
 .fm-sem-proc { text-align: center; margin-top: 12px; }
 @media (max-width: 640px) { .fm-ln { grid-template-columns: 1fr 1fr; } .fm-ln .fm-rot { grid-column: span 2; } .fm-ln-cab { display: none; } }
+
+/* ===== Lista de Projetos: a própria página (sem folha colada), como o Cronograma Plan. ===== */
+.pl-filtros { margin-top: 4px; }
+#tab-projetos .pl-tab { border-collapse: separate; border-spacing: 0; }
+#tab-projetos .pl-tab th { background: transparent; border-bottom: 1.5px solid var(--cp-grupo); }
+#tab-projetos .pl-tab td { border-bottom: 1px solid var(--cp-linha); background: transparent; }
+#tab-projetos .pl-tab th + th, #tab-projetos .pl-tab td + td { border-left: 1px solid var(--cp-col); }
+#tab-projetos .pl-tab tbody tr:hover td { background: var(--cp-hover); }
+#tab-projetos .pl-tab tr.linha-contrato td { background: color-mix(in srgb, var(--royal) 5%, var(--bg)); border-top: 0; }
+#tab-projetos .pl-tab tr.linha-contrato:hover td { background: color-mix(in srgb, var(--royal) 9%, var(--bg)); }
+#tab-projetos .pl-tab .linha-om .col-commessa { position: relative; padding-left: 40px; }
+#tab-projetos .pl-tab .linha-om .col-commessa::before { content: ''; position: absolute; left: 22px; top: 0; bottom: 0; width: 1.5px; background: var(--cp-grupo); }
+#tab-projetos .pl-tab .linha-om .col-commessa::after { content: ''; position: absolute; left: 22px; top: 50%; width: 10px; height: 1.5px; background: var(--cp-grupo); }
+#tab-projetos .pl-tab .linha-om:not(:has(+ .linha-om)) .col-commessa::before { bottom: 50%; }
+#tab-projetos .pl-tab .om-sub::before { content: none; }
+#tab-projetos .pl-tab .linha-om .lp-desc { padding-left: 0; }
+#tab-projetos .pl-tab .btn-success.btn-mini { background: transparent; color: var(--green); border: 1px solid var(--green); border-radius: 999px; box-shadow: none; }
+#tab-projetos .pl-tab .btn-success.btn-mini:hover { background: var(--green-bg); }
+#tab-projetos .pl-tab .btn-outline.btn-mini { border-radius: 999px; background: transparent; }
+
+/* ===== Carga Máquina: a própria página — faixas com traços leves; só os cartões das OPs são objetos ===== */
+#tab-carga .cm-topo { align-items: flex-end; border-bottom: 1.5px solid var(--cp-grupo); margin-bottom: 0; }
+#tab-carga .cm-abas { background: none; border: 0; padding: 0; box-shadow: none; gap: 4px; }
+#tab-carga .cm-abas button { background: none !important; border: 0; border-bottom: 2.5px solid transparent; border-radius: 0; color: var(--ink-dim); padding: 8px 12px; margin-bottom: -1.5px; box-shadow: none; }
+#tab-carga .cm-abas button.ativa { color: var(--royal); border-bottom-color: var(--royal); }
+#tab-carga .cm-abas button b { font-family: var(--mono); font-size: 11.5px; margin-left: 6px; background: none; color: inherit; opacity: .75; }
+#tab-carga .cm-kpis { gap: 0; padding-bottom: 8px; }
+#tab-carga .cm-kpi { background: none; border: 0; border-left: 1px solid var(--cp-linha); border-radius: 0; padding: 0 14px; }
+#tab-carga .cm-kpi:first-child { border-left: 0; }
+#tab-carga .card.cm-maqs, #tab-carga .card.cm-plan, #tab-carga .card.cm-tl-card, #tab-carga .card.cm-topo-mini {
+  background: transparent; border: 0; border-radius: 0; box-shadow: none; }
+#tab-carga .card.cm-maqs { padding: 12px 0; margin-bottom: 0; border-bottom: 1px solid var(--cp-linha); }
+#tab-carga .cm-chip { background: transparent; }
+#tab-carga .cm-chip.ativo { background: var(--royal); border-color: var(--royal); }
+#tab-carga .cm-plan-topo { padding: 14px 0 10px; border-bottom: 0; }
+#tab-carga .cmk-grade { grid-template-columns: 1fr; gap: 0; margin-top: 0; }
+#tab-carga .cmk-gantt { position: static; }
+#tab-carga .cmk-cols { gap: 0; border-top: 1px solid var(--cp-linha); border-bottom: 1px solid var(--cp-linha); }
+#tab-carga .cmk-col { background: transparent; border: 0; border-left: 1px solid var(--cp-col); border-radius: 0; padding: 12px 14px 16px; min-height: 180px; }
+#tab-carga .cmk-col:first-child { border-left: 0; padding-left: 0; }
+#tab-carga .cmk-col:last-child { padding-right: 0; }
+#tab-carga .cmk-col.cmk-alvo { background: color-mix(in srgb, var(--royal) 6%, var(--bg)); outline: 1.5px dashed var(--royal); outline-offset: -4px; }
+#tab-carga .cmk-col-tit { text-align: left; }
+#tab-carga .cmk-gantt .cm-tl-card { margin-top: 8px; }
+#tab-carga .cm-tl-card .cm-tl-barra { padding-left: 0; padding-right: 0; }
+#tab-carga .cm-tl-card .cm-tl { border-top: 1.5px solid var(--cp-grupo); }
+#tab-carga .card.carga-bloco, #cu-config > .card.panel-pad { background: transparent; border: 0; border-top: 1px solid var(--cp-linha); border-radius: 0; box-shadow: none; padding-left: 0; padding-right: 0; }
+@media (max-width: 760px) {
+  #tab-carga .cmk-cols { grid-template-columns: 1fr; }
+  #tab-carga .cmk-col { border-left: 0; padding: 12px 0; border-top: 1px solid var(--cp-linha); min-height: 0; }
+  #tab-carga .cmk-col:first-child { border-top: 0; }
+}

@@ -234,7 +234,7 @@
     <div class="actionbar">
       <div class="hint" id="proj-count">—</div>
       <div class="btns">
-        <button type="button" class="btn btn-outline" data-acao="toggleFilterPanel" data-arg="proj"><span data-i18n="btn.filtro">Filtro</span> <span id="proj-filter-badge" style="display:none;" class="filter-btn-badge">0</span></button>
+        <button type="button" class="btn btn-outline" data-acao="toggleFilterPanel" data-arg="proj"><span data-i18n="btn.maisFiltros">Mais filtros</span> <span id="proj-filter-badge" style="display:none;" class="filter-btn-badge">0</span></button>
         <button type="button" class="btn btn-primary" id="btn-novo-projeto" data-acao="abrirNovoProjeto" data-i18n="btn.novoProjeto">+ Novo projeto</button>
         <div class="filter-panel" id="proj-filter-panel">
           <div class="field"><label data-i18n="f.buscar">BUSCAR (COMMESSA, CLIENTE, DESCRIÇÃO, OM)</label><input id="pf-busca" data-enter="aplicarFiltroProj" data-i18n-ph="f.buscarPh" placeholder="buscar..."></div>
@@ -273,9 +273,15 @@
       </div>
     </div>
 
-    <div class="card">
+    <div class="cp-filtros pl-filtros" role="search">
+      <label for="pl-f-mes"><span data-i18n="cp.f.mes">MÊS DE ENTREGA</span><select id="pl-f-mes" data-change="plFiltroMes"></select></label>
+      <label for="pl-f-com"><span data-i18n="cp.f.com">COMMESSA</span><input id="pl-f-com" type="search" placeholder="2026-004" autocomplete="off"></label>
+      <label for="pl-f-cli"><span data-i18n="cp.f.cli">CLIENTE</span><select id="pl-f-cli" data-change="plFiltroCli"></select></label>
+      <button type="button" class="cp-limpar" data-acao="plLimparFiltros" data-i18n="cp.f.limpar">Limpar filtros</button>
+    </div>
+    <div class="pl-wrap">
       <div class="table-wrap">
-        <table>
+        <table class="pl-tab">
           <thead><tr id="projetos-thead"></tr></thead>
           <tbody id="projetos-tbody"></tbody>
         </table>

@@ -988,4 +988,5 @@ export default {
   'cp.semN':'Sem {0}', 'cp.pcMp':'Emissão PC MP', 'cp.tituloImp':'CRONOGRAMA DE PLANEJAMENTO', 'cp.dataAtualizacao':'DATA DE ATUALIZAÇÃO:',
   'cp.projeto':'Projeto', 'cp.scMp':'SC MP', 'cp.pcMpCurto':'PC MP', 'cp.entregaMp':'Entrega MP', 'cp.periodoCol':'Período', 'cp.hoje':'Hoje', 'cp.ganttDe':'Processos de {0}', 'cp.f.mes':'MÊS DE ENTREGA', 'cp.f.com':'COMMESSA', 'cp.f.cli':'CLIENTE', 'cp.f.todos':'Todos', 'cp.f.limpar':'Limpar filtros', 'cp.f.contagem':'{0} de {1} projetos', 'cp.f.nada':'Nenhum projeto com esses filtros.', 'cp.dsem0':'D', 'cp.dsem1':'S', 'cp.dsem2':'T', 'cp.dsem3':'Q', 'cp.dsem4':'Q', 'cp.dsem5':'S', 'cp.dsem6':'S',
   'fm.planejamento':'Planejamento', 'fm.periodo':'Período', 'fm.geral':'Geral', 'fm.geralNota':'sem etapa marcada (opcional)', 'fm.janelaProd':'Janela da produção: {0} → {1}', 'fm.comprasPc':'🛒 Compras · Emissão de PC MP', 'fm.dataEntrega':'Data de entrega *', 'fm.statusAutoCurto':'Status (automático)',
+  'btn.maisFiltros':'Mais filtros',
 };
