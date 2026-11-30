@@ -793,28 +793,29 @@
         </div>
       </div>
       <div id="fm-passo2" hidden>
-        <div class="fm-secao">
+        <div class="fm-cron-topo">
           <div class="fm-secao-tit" data-i18n="fm.secCronograma">Cronograma</div>
           <div class="hint-txt" data-i18n="fm.janelaPcpNota2">Pode ficar em branco: o projeto fica "aguardando cronograma" até o PM definir.</div>
-          <div class="fm-proc-linha"><div class="fm-proc-nome"><span class="proc-ico">📋</span><span data-i18n="proc.pcp">PCP</span></div>
-            <div class="field"><label data-i18n="fm.inicio">INÍCIO</label><input id="f-pcpInicio" type="date"></div>
-            <div class="field"><label data-i18n="fm.fim">FIM</label><input id="f-pcpFim" type="date"></div></div>
-          <div class="fm-proc-linha fm-sub"><div class="fm-proc-nome"><span data-i18n="fm.scMp">Emissão de SC MP</span><span class="hint-txt" data-i18n="fm.scMpNota">fixa a tarefa "SC chapas" do checklist</span></div>
-            <div class="field"><label data-i18n="fm.data">DATA</label><input id="f-scMp" type="date"></div><div></div></div>
-          <div class="fm-proc-linha"><div class="fm-proc-nome"><span class="proc-ico">🛒</span><span data-i18n="proc.compras">Compras</span></div><div></div><div></div></div>
-          <div class="fm-proc-linha fm-sub"><div class="fm-proc-nome"><span data-i18n="fm.pcMp">Emissão de PC MP</span><span class="hint-txt" data-i18n="fm.pcMpNota">marco no Cronograma de planejamento</span></div>
-            <div class="field"><label data-i18n="fm.data">DATA</label><input id="f-pcMp" type="date"></div><div></div></div>
-          <div id="fm-proc-linhas"></div>
-          <div class="hint-txt" id="fm-sem-processos" data-i18n="fm.semProcessos">Nenhum processo ligado na etapa 1.</div>
         </div>
-        <div class="fm-secao">
-          <div class="fm-secao-tit" data-i18n="fm.entregaTit">Entrega do projeto</div>
-          <div class="form-grid">
-            <div class="field"><label data-i18n="fm.entrega">DATA DE ENTREGA *</label><input id="f-entrega" type="date"></div>
-            <div class="field"><label data-i18n="fm.statusAuto">STATUS (AUTOMÁTICO)</label><input id="f-status-preview" value="—" disabled></div>
-          </div>
-          <div class="hint-txt" style="margin-top:4px;" id="fm-checklist-nota">—</div>
+        <div class="fm-cards">
+          <section class="fm-card">
+            <div class="fm-card-tit"><span class="proc-ico">📋</span><span data-i18n="fm.planejamento">Planejamento</span></div>
+            <div class="fm-ln fm-ln-cab" aria-hidden="true"><span></span><span data-i18n="fm.inicio">INÍCIO</span><span data-i18n="fm.fim">FIM</span></div>
+            <div class="fm-ln"><label class="fm-rot" for="f-pcpInicio" data-i18n="proc.pcp">PCP</label><input id="f-pcpInicio" type="date"><input id="f-pcpFim" type="date" aria-label="PCP — fim"></div>
+            <div class="fm-ln"><label class="fm-rot" for="f-scMp"><span data-i18n="fm.scMp">Emissão de SC MP</span><small data-i18n="fm.scMpNota">fixa a tarefa "SC chapas" do checklist</small></label><input id="f-scMp" type="date"></div>
+            <div class="fm-sep"></div>
+            <div class="fm-ln"><label class="fm-rot" for="f-pcMp"><span data-i18n="fm.comprasPc">🛒 Compras · Emissão de PC MP</span><small data-i18n="fm.pcMpNota">marco no Cronograma de planejamento</small></label><input id="f-pcMp" type="date"></div>
+          </section>
+          <div class="fm-cards-proc" id="fm-proc-linhas"></div>
+          <section class="fm-card">
+            <div class="fm-card-tit"><span class="proc-ico">🚚</span><span data-i18n="fm.entregaTit">Entrega do projeto</span></div>
+            <div class="fm-ln"><label class="fm-rot" for="f-entrega" data-i18n="fm.dataEntrega">Data de entrega *</label><input id="f-entrega" type="date"></div>
+            <div class="fm-ln"><label class="fm-rot" for="f-status-preview" data-i18n="fm.statusAutoCurto">Status (automático)</label><input id="f-status-preview" value="—" disabled></div>
+            <div class="hint-txt fm-janela" id="fm-janela-prod"></div>
+            <div class="hint-txt" id="fm-checklist-nota">—</div>
+          </section>
         </div>
+        <div class="hint-txt fm-sem-proc" id="fm-sem-processos" data-i18n="fm.semProcessos">Nenhum processo ligado na etapa 1.</div>
       </div>
       <div class="form-error" id="f-erro"></div>
     </div>

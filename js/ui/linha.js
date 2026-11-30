@@ -264,6 +264,8 @@ function prepararFlutuantes() {
     $('cp-barra-flutua').addEventListener('scroll', function () { const w = $('timeline-track'); if (w && Math.abs(w.scrollLeft - this.scrollLeft) > 1) w.scrollLeft = this.scrollLeft; });
     window.addEventListener('scroll', ajustarFlutuantes, { passive: true });
     window.addEventListener('resize', ajustarFlutuantes);
+    // ao trocar de página, o cabeçalho e a barra somem (só existem no Cronograma Plan.)
+    window.addEventListener('hashchange', function () { setTimeout(ajustarFlutuantes, 0); });
   }
   const w = $('timeline-track');
   if (w && !w.dataset.ouvindo) { w.dataset.ouvindo = '1'; w.addEventListener('scroll', ajustarFlutuantes, { passive: true }); }
