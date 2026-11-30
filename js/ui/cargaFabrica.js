@@ -403,11 +403,21 @@ function recursosHtml(por, h) {
       '<button type="button" class="btn btn-outline" data-acao="novoExtraCargaFab">' + esc(T('cg.adicionar')) + '</button></div>' : '') + '</div>';
   return cargaSemanalHtml(por.programada, h) + ocupacaoHtml(por, h) + '<div class="cf-recursos">' + empresas + pessoas + dias + '</div>';
 }
+// As gravações dos cadastros vão em fila, cada uma partindo da anterior: mudar
+// vários números seguidos (antes de o banco responder) não perde nenhum.
+let cfgPendente = null, filaCfg = Promise.resolve();
 function salvarCfg(mudar, msg) {
   if (!podeEditar()) return;
-  const c = cfg();
+  const c = JSON.parse(JSON.stringify(cfgPendente || cfg()));
   if (mudar(c) === false) return;
-  DadosProg.salvarRecursos(c).then(function () { if (msg) toast(msg); }).catch(function (e) { avisoErro(e); });
+  cfgPendente = c;
+  filaCfg = filaCfg.then(function () { return DadosProg.salvarRecursos(c); }).then(function () {
+    if (cfgPendente === c) cfgPendente = null;
+    if (msg) toast(msg);
+  }).catch(function (e) {
+    if (cfgPendente === c) cfgPendente = null;
+    avisoErro(e);
+  });
 }
 function novoId(nome, lista) {
   const base = String(nome || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 30) || 'item';
