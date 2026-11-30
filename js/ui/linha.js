@@ -44,7 +44,7 @@ function daFabrica() {
 let periodo = lerPeriodo();
 function lerPeriodo() { try { return localStorage.getItem('rostag.cp.periodo') === 'tudo' ? 'tudo' : '4sem'; } catch (e) { return '4sem'; } }
 const MAX_SEMANAS = 30;
-const PROC = ['cald', 'usi', 'pint', 'mont'];
+const DIAS_SEM = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
 
 export function renderLinha() {
   if (!temMeus()) visao = 'fabrica';
@@ -61,6 +61,7 @@ export function renderLinha() {
   const lista = fonte.slice().sort(function (a, b) { return String(a.entrega).localeCompare(String(b.entrega)) || String(a.commessa).localeCompare(String(b.commessa)); });
   $('timeline-track').innerHTML = lista.length ? cronograma(lista, h)
     : '<div class="empty-state">' + esc(T(estado.carregado ? 'lista.semProjetos' : 'x.carregandoDados')) + '</div>';
+  prepararFlutuantes();
 }
 
 function pctArea(ops, area) {
@@ -68,7 +69,26 @@ function pctArea(ops, area) {
   return st.pecas ? st.pct : null;
 }
 function celPct(v) { return '<td class="cp-pct' + (v == null ? '' : (v >= 100 ? ' cp-pct-ok' : (v > 0 ? ' cp-pct-meio' : ''))) + '">' + (v == null ? '—' : v + '%') + '</td>'; }
-function celData(d) { return '<td class="cp-data">' + (d ? esc(br(d).slice(0, 5) + '/' + d.slice(2, 4)) : '') + '</td>'; }
+function celData(d, cls) { return '<td class="cp-data' + (cls ? ' ' + cls : '') + '">' + (d ? esc(Number(d.slice(8, 10)) + '/' + Number(d.slice(5, 7)) + '/' + d.slice(2, 4)) : '') + '</td>'; }
+// Semana do ano (ISO): "Sem 48"
+function semanaIso(d) {
+  const t = new Date(d + 'T12:00:00Z'), dia = t.getUTCDay() || 7;
+  t.setUTCDate(t.getUTCDate() + 4 - dia);
+  return Math.ceil(((t - new Date(Date.UTC(t.getUTCFullYear(), 0, 1))) / 86400000 + 1) / 7);
+}
+// Faixas do dia (uma cor por processo; etapas da caldeiraria e tipos de ensaio em tons)
+function faixas(proc, d) {
+  const l = [];
+  Projeto.PROCESSOS.forEach(function (k) {
+    const x = proc[k];
+    if (!x.on) return;
+    const et = Projeto.ETAPAS[k] ? Projeto.ETAPAS[k].filter(function (e) { const y = x.etapas[e]; return y.on && y.ini && y.fim; }) : [];
+    if (et.length) {
+      et.forEach(function (e) { const y = x.etapas[e]; if (d >= y.ini && d <= y.fim) l.push({ cls: 'cp-' + k + ' cp-' + k + '-' + e, dica: T('proc.' + k) + ' — ' + T('etapa.' + e) }); });
+    } else if (x.ini && x.fim && d >= x.ini && d <= x.fim) l.push({ cls: 'cp-' + k, dica: T('proc.' + k) });
+  });
+  return l;
+}
 
 function cronograma(lista, h) {
   // período: da segunda desta semana até 4 semanas, ou até a semana da última entrega
@@ -82,63 +102,121 @@ function cronograma(lista, h) {
   }
   const dias = [];
   for (let d = ini, k = 0; d <= fim && k < 400; d = addDias(d, 1), k++) dias.push(d);
-  const temMont = lista.some(function (p) { const x = Projeto.processosDe(p); return x.mont.on; });
   const semanas = [];
   for (let k = 0; k < dias.length; k += 7) semanas.push(dias[k]);
+  const procs = lista.map(function (p) { return Projeto.processosDe(p); });
+  const temMont = procs.some(function (x) { return x.mont.on; });
   const mes = function (d) { return new Date(d + 'T12:00:00').toLocaleDateString('pt-BR', { month: 'short' }).replace('.', ''); };
   const util = function (d) { return Cal.intervalos(null, d).length > 0; };
-  // cabeçalho (2 linhas: grupos + colunas; semanas + dias)
+  const tomSem = function (d) { return Math.floor(dias.indexOf(d) / 7) % 2 ? ' cp-semB' : ' cp-semA'; };
+  // cabeçalho em 3 linhas: grupos / colunas · semana / dia / dia da semana
   const grupo = function (rot, n, cls) { return '<th colspan="' + n + '" class="cp-g ' + (cls || '') + '">' + esc(rot) + '</th>'; };
-  const cab1 = '<tr><th class="cp-fixa cp-c0" rowspan="2">' + esc(T('cp.item')) + '</th><th class="cp-fixa cp-c1" rowspan="2">' + esc(T('cp.commessa')) + '</th>' +
-    '<th class="cp-fixa cp-c2" rowspan="2">' + esc(T('cp.cliente')) + '</th><th class="cp-fixa cp-c3" rowspan="2">' + esc(T('cp.descricao')) + '</th>' +
-    '<th rowspan="2">' + esc(T('cp.peso')) + '</th><th rowspan="2">' + esc(T('cp.status')) + '</th>' +
-    grupo(T('cp.mp'), 4, 'cp-g-mp') + grupo(T('proc.cald'), 3, 'cp-g-cald') + grupo(T('proc.usi'), 3, 'cp-g-usi') + grupo(T('proc.pint'), 3, 'cp-g-pint') +
-    (temMont ? grupo(T('proc.mont'), 2, 'cp-g-mont') : '') + '<th rowspan="2" class="cp-emb-col">' + esc(T('cp.prevEmbarque')) + '</th>' +
-    semanas.map(function (d) { return '<th colspan="' + Math.min(7, dias.length - dias.indexOf(d)) + '" class="cp-sem">' + esc(Number(d.slice(8, 10)) + '-' + mes(d) + '-' + d.slice(0, 4)) + '</th>'; }).join('') + '</tr>';
-  const sub = function (l) { return l.map(function (k) { return '<th class="cp-sub">' + esc(T(k)) + '</th>'; }).join(''); };
-  const cab2 = '<tr>' + sub(['cp.prevSc', 'cp.progSc', 'cp.prevMp', 'cp.statusMp']) + sub(['cp.inicio', 'cp.termino', 'cp.progresso']) + sub(['cp.inicio', 'cp.termino', 'cp.progresso']) +
-    sub(['cp.inicio', 'cp.termino', 'cp.progresso']) + (temMont ? sub(['cp.inicio', 'cp.termino']) : '') +
-    dias.map(function (d) { return '<th class="cp-dia' + (util(d) ? '' : ' cp-folga') + (d === h ? ' cp-hoje' : '') + '">' + Number(d.slice(8, 10)) + '</th>'; }).join('') + '</tr>';
+  const fixo = function (cls, rot) { return '<th class="cp-fixa ' + cls + '" rowspan="3">' + esc(T(rot)) + '</th>'; };
+  const cab1 = '<tr>' + fixo('cp-c0', 'cp.item') + fixo('cp-c1', 'cp.commessa') + fixo('cp-c2', 'cp.cliente') + fixo('cp-c3', 'cp.descricao') +
+    '<th rowspan="3">' + esc(T('cp.peso')) + '</th><th rowspan="3">' + esc(T('cp.status')) + '</th>' +
+    grupo(T('cp.mp'), 5, 'cp-g-mp') + grupo(T('proc.cald'), 3, 'cp-g-cald') + grupo(T('proc.usi'), 3, 'cp-g-usi') + grupo(T('proc.ens'), 2, 'cp-g-ens') +
+    grupo(T('proc.pint'), 3, 'cp-g-pint') + grupo(T('proc.dec'), 2, 'cp-g-dec') + (temMont ? grupo(T('proc.mont'), 2, 'cp-g-mont') : '') +
+    '<th rowspan="3" class="cp-emb-col">' + esc(T('cp.prevEmbarque')) + '</th>' +
+    semanas.map(function (d, i) { return '<th colspan="' + Math.min(7, dias.length - dias.indexOf(d)) + '" class="cp-sem' + (i % 2 ? ' cp-semB' : ' cp-semA') + '">' +
+      esc(T('cp.semN', semanaIso(d))) + ' · ' + esc(Number(d.slice(8, 10)) + '-' + mes(d) + '-' + d.slice(0, 4)) + '</th>'; }).join('') + '</tr>';
+  const sub = function (l) { return l.map(function (k) { return '<th class="cp-sub" rowspan="2">' + esc(T(k)) + '</th>'; }).join(''); };
+  const cab2 = '<tr>' + sub(['cp.prevSc', 'cp.progSc', 'cp.pcMp', 'cp.prevMp', 'cp.statusMp']) + sub(['cp.inicio', 'cp.termino', 'cp.progresso']) + sub(['cp.inicio', 'cp.termino', 'cp.progresso']) +
+    sub(['cp.inicio', 'cp.termino']) + sub(['cp.inicio', 'cp.termino', 'cp.progresso']) + sub(['cp.inicio', 'cp.termino']) + (temMont ? sub(['cp.inicio', 'cp.termino']) : '') +
+    dias.map(function (d) { return '<th class="cp-dia' + tomSem(d) + (util(d) ? '' : ' cp-folga') + (d === h ? ' cp-hoje' : '') + '">' + Number(d.slice(8, 10)) + '</th>'; }).join('') + '</tr>';
+  const cab3 = '<tr>' + dias.map(function (d) { return '<th class="cp-dsem' + tomSem(d) + (util(d) ? '' : ' cp-folga') + (d === h ? ' cp-hoje' : '') + '">' + DIAS_SEM[new Date(d + 'T12:00:00Z').getUTCDay()] + '</th>'; }).join('') + '</tr>';
   const corpo = lista.map(function (p, n) {
-    const st = Projeto.status(p), proc = Projeto.processosDe(p), ops = opsDoProjeto(p.id);
+    const st = Projeto.status(p), proc = procs[n], ops = opsDoProjeto(p.id), marcos = Projeto.marcosDe(p);
     const peso = ops.reduce(function (t, o) { return t + (Number(o.pesoTotal) || 0); }, 0);
     const abre = (Auth.veProjetos() || !!Auth.areaProgramador()) && estado.projetos.some(function (x) { return x.id === p.id; });
     const pp = function (k) { const x = proc[k]; return x.on ? x : { ini: null, fim: null }; };
     const stTxt = st === 'paralisado' ? T('cp.emEspera') : (st === 'atrasado' ? T('cp.atrasado') : T('cp.emDia'));
+    // progresso da SC MP: a tarefa "SC chapas" do checklist feita
+    const sc = (p.checklist || []).find(function (i) { return String(i.t || '').toUpperCase().replace(/[^A-Z]/g, '') === 'SCCHAPAS'; });
     const gantt = dias.map(function (d) {
-      const ativos = PROC.filter(function (k) { const x = proc[k]; return x.on && x.ini && x.fim && d >= x.ini && d <= x.fim; });
-      const emb = p.entrega === d;
-      return '<td class="cp-g-dia' + (util(d) ? '' : ' cp-folga') + (d === h ? ' cp-hoje' : '') + (emb ? ' cp-emb' : '') + '">' +
-        (ativos.length ? '<div class="cp-barras">' + ativos.map(function (k) { return '<span class="cp-' + k + '"></span>'; }).join('') + '</div>' : '') + '</td>';
+      const fx = faixas(proc, d), emb = p.entrega === d, pc = marcos.pcMp === d;
+      return '<td class="cp-g-dia' + tomSem(d) + (util(d) ? '' : ' cp-folga') + (d === h ? ' cp-hoje' : '') + (emb ? ' cp-emb' : '') + '"' +
+        (emb || pc || fx.length ? ' title="' + esc([emb ? T('cp.embarque') : '', pc ? T('fm.pcMp') : ''].concat(fx.map(function (f) { return f.dica; })).filter(Boolean).join(' · ') + ' — ' + br(d)) + '"' : '') + '>' +
+        (fx.length ? '<div class="cp-barras">' + fx.map(function (f) { return '<span class="' + f.cls + '"></span>'; }).join('') + '</div>' : '') +
+        (pc ? '<span class="cp-marco-pc">◆</span>' : '') + '</td>';
     }).join('');
     return '<tr class="cp-linha' + (abre ? ' cp-abre' : '') + '"' + (abre ? ' data-acao="abrirProjeto" data-arg="' + esc(p.id) + '" tabindex="0" role="button"' : '') + ' id="' + idElemento(p.id) + '">' +
       '<td class="cp-fixa cp-c0">' + (n + 1) + '</td><td class="cp-fixa cp-c1 mono">' + esc(nomeProjeto(p)) + '</td><td class="cp-fixa cp-c2">' + esc(p.cliente) + '</td>' +
-      '<td class="cp-fixa cp-c3" title="' + esc(p.descricao) + '">' + esc(p.descricao) + '</td>' +
+      '<td class="cp-fixa cp-c3" title="' + esc(p.descricao) + '"><div class="cp-desc">' + esc(p.descricao) + '</div></td>' +
       '<td class="cp-num">' + (peso ? numeroBr(Math.round(peso * 10) / 10) : '0,00') + '</td>' +
-      '<td><span class="cp-st cp-st-' + st + '">' + esc(stTxt) + '</span></td>' +
-      '<td></td><td class="cp-pct"></td><td></td><td></td>' +   // matéria-prima (liga depois com dados reais)
+      '<td class="cp-st cp-st-' + st + '">' + esc(stTxt) + '</td>' +
+      celData(marcos.scMp) + celPct(marcos.scMp || (sc && sc.done) ? (sc && sc.done ? 100 : 0) : null) + celData(marcos.pcMp, 'cp-pc') + '<td></td><td></td>' +
       celData(pp('cald').ini) + celData(pp('cald').fim) + celPct(proc.cald.on ? pctArea(ops, 'caldeiraria') : null) +
       celData(pp('usi').ini) + celData(pp('usi').fim) + celPct(proc.usi.on ? pctArea(ops, 'usinagem') : null) +
+      celData(pp('ens').ini) + celData(pp('ens').fim) +
       celData(pp('pint').ini) + celData(pp('pint').fim) + celPct(null) +
+      celData(pp('dec').ini) + celData(pp('dec').fim) +
       (temMont ? celData(pp('mont').ini) + celData(pp('mont').fim) : '') +
-      '<td class="cp-data cp-emb-col"><b>' + esc(p.entrega ? br(p.entrega).slice(0, 5) + '/' + p.entrega.slice(2, 4) : '—') + '</b></td>' + gantt + '</tr>';
+      '<td class="cp-data cp-emb-col"><b>' + esc(p.entrega ? Number(p.entrega.slice(8, 10)) + '/' + Number(p.entrega.slice(5, 7)) + '/' + p.entrega.slice(2, 4) : '—') + '</b></td>' + gantt + '</tr>';
   }).join('');
-  return '<table class="cp-tab" id="cp-tab"><thead>' + cab1 + cab2 + '</thead><tbody>' + corpo + '</tbody></table>';
+  return '<table class="cp-tab" id="cp-tab"><thead>' + cab1 + cab2 + cab3 + '</thead><tbody>' + corpo + '</tbody></table>';
 }
 
-// Impressão em A1 deitado (841 × 594 mm): só o cronograma, reduzido para caber na folha
+/* ---- tela: uma rolagem só (a da página). O cabeçalho "gruda" no topo e a barra
+   lateral fica no pé da tela enquanto a tabela estiver à vista. */
+function ajustarFlutuantes() {
+  const tab = $('cp-tab'), wrap = $('timeline-track'), aba = $('tab-linha');
+  const cab = $('cp-cab-flutua'), barra = $('cp-barra-flutua');
+  if (!cab || !barra) return;
+  if (!tab || !aba || !aba.classList.contains('active') || document.body.classList.contains('imprimindo-cp')) { cab.hidden = true; barra.hidden = true; return; }
+  const r = wrap.getBoundingClientRect(), thead = tab.tHead, alturaCab = thead.getBoundingClientRect().height;
+  // cabeçalho flutuante: quando o cabeçalho de verdade sai do topo e a tabela ainda está à vista
+  const mostrarCab = r.top < 0 && r.bottom > alturaCab + 20;
+  cab.hidden = !mostrarCab;
+  if (mostrarCab) {
+    cab.style.left = r.left + 'px'; cab.style.width = wrap.clientWidth + 'px';
+    if (cab.dataset.v !== tab.dataset.v) {
+      cab.innerHTML = '<table class="cp-tab">' + thead.outerHTML + '</table>';
+      const orig = thead.querySelectorAll('th'), copia = cab.querySelectorAll('th');
+      orig.forEach(function (th, i) { const w = th.getBoundingClientRect().width + 'px'; copia[i].style.width = w; copia[i].style.minWidth = w; copia[i].style.maxWidth = w; });
+      cab.firstChild.style.width = tab.getBoundingClientRect().width + 'px';
+      cab.dataset.v = tab.dataset.v;
+    }
+    cab.scrollLeft = wrap.scrollLeft;
+  }
+  // barra lateral no pé da tela: quando a de verdade (fim da tabela) está abaixo da tela
+  const largo = tab.scrollWidth > wrap.clientWidth + 2;
+  const mostrarBarra = largo && r.top < window.innerHeight - 60 && r.bottom > window.innerHeight - 30;
+  barra.hidden = !mostrarBarra;
+  if (mostrarBarra) {
+    barra.style.left = r.left + 'px'; barra.style.width = wrap.clientWidth + 'px';
+    barra.firstChild.style.width = tab.scrollWidth + 'px';
+    if (Math.abs(barra.scrollLeft - wrap.scrollLeft) > 1) barra.scrollLeft = wrap.scrollLeft;
+  }
+}
+let versaoTab = 0;
+function prepararFlutuantes() {
+  const tab = $('cp-tab'); if (tab) tab.dataset.v = String(++versaoTab);
+  if (!$('cp-cab-flutua')) {
+    document.body.insertAdjacentHTML('beforeend', '<div class="cp-cab-flutua" id="cp-cab-flutua" hidden></div><div class="cp-barra-flutua" id="cp-barra-flutua" hidden><div></div></div>');
+    $('cp-barra-flutua').addEventListener('scroll', function () { const w = $('timeline-track'); if (w && Math.abs(w.scrollLeft - this.scrollLeft) > 1) w.scrollLeft = this.scrollLeft; });
+    window.addEventListener('scroll', ajustarFlutuantes, { passive: true });
+    window.addEventListener('resize', ajustarFlutuantes);
+  }
+  const w = $('timeline-track');
+  if (w && !w.dataset.ouvindo) { w.dataset.ouvindo = '1'; w.addEventListener('scroll', ajustarFlutuantes, { passive: true }); }
+  ajustarFlutuantes();
+}
+
+// Impressão em A1 deitado (841 × 594 mm, margem de 15 mm), como o quadro do mural:
+// logo, título e data de atualização no topo; o cronograma ampliado ou reduzido
+// para ocupar a folha toda.
 function imprimir() {
-  const tab = $('cp-tab');
-  if (!tab) return;
+  const tab = $('cp-tab'), card = document.querySelector('#tab-linha .cp-card');
+  if (!tab || !card) return;
   document.body.classList.add('imprimindo-cp');
-  const largura = 841 / 25.4 * 96 - 2 * 30;   // A1 deitado em px (96 dpi) menos as margens
-  const escala = Math.min(1, largura / tab.scrollWidth);
-  tab.style.zoom = String(escala);
-  $('cp-titulo-impressao') || document.querySelector('#tab-linha .cp-card').insertAdjacentHTML('afterbegin', '<div id="cp-titulo-impressao" class="cp-titulo-impressao"></div>');
-  $('cp-titulo-impressao').textContent = T('cp.tituloImpressao', br(hoje()));
-  const voltar = function () { document.body.classList.remove('imprimindo-cp'); tab.style.zoom = ''; window.removeEventListener('afterprint', voltar); };
+  $('cp-imp-data').textContent = new Date(hoje() + 'T12:00:00').toLocaleDateString('pt-BR', { weekday: 'short' }).replace('.', '') + ', ' + br(hoje());
+  card.style.zoom = '';
+  const pxmm = 96 / 25.4, larg = (841 - 30) * pxmm, alt = (594 - 30) * pxmm;
+  const escala = Math.min(larg / card.scrollWidth, alt / card.scrollHeight);
+  card.style.zoom = String(Math.round(escala * 1000) / 1000);
+  const voltar = function () { document.body.classList.remove('imprimindo-cp'); card.style.zoom = ''; window.removeEventListener('afterprint', voltar); ajustarFlutuantes(); };
   window.addEventListener('afterprint', voltar);
-  setTimeout(function () { window.print(); }, 50);
+  setTimeout(function () { window.print(); }, 80);
 }
 
 registrarAcoes({

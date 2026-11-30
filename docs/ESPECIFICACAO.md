@@ -324,11 +324,21 @@ aprovada; peça morta sai do total (a OP de retrabalho que nasce dela entra).
 
 - Etapa 1: commessa, OM (quando aplicável), cliente, descrição, PM e técnico
   de processos, e as chaves dos processos: 🔨 Caldeiraria, ⚙️ Usinagem,
-  🎨 Pintura, 🔧 Montagem mecânica.
+  🔬 Ensaios, 🎨 Pintura, 🫧 Decapagem, 🔧 Montagem mecânica.
 - Etapa 2: cronograma — PCP e cada processo ligado com início e fim, e a
   entrega. A janela de produção (prodInicio → prodFim) sai dos processos (do
   1º início ao último fim). Avisos: processo depois da entrega; pintura antes
   do fim da caldeiraria. Projeto antigo: Cald + Usi com a produção de antes.
+- A etapa 2 mostra só os processos ligados. PCP (início/fim) + **Emissão de SC
+  MP** (data única que fixa a tarefa "SC chapas" do checklist com 📌; o resto
+  do checklist se ajusta em volta, dentro da janela do PCP). Compras: **Emissão
+  de PC MP** (data única; só um marco ◆ no Cronograma de planejamento).
+- Caldeiraria: o GP marca as etapas que o projeto tem (Montagem, Solda,
+  Acabamento — pode não ter solda), cada uma com início e fim. Ensaios: marca
+  os tipos (EVS, L.P, P.M, U.S, Teste de estanqueidade), cada um com início e
+  fim; pode ficar sem tipo e ser detalhado depois. Sem etapa marcada, vale uma
+  janela geral (opcional). A janela do processo vai da 1ª etapa à última.
+- Usinagem, Pintura, Decapagem e Montagem mecânica: início e fim.
 - A Linha do tempo virou Gantt: cada commessa numa linha, uma barra por
   processo e o losango da entrega; a escala cabe na largura da tela.
 
@@ -382,14 +392,22 @@ aprovada; peça morta sai do total (a OP de retrabalho que nasce dela entra).
 
 ## 4.1.13 Cronograma de planejamento
 
-- A Linha do tempo virou o Cronograma de planejamento (todos os cargos), como o
-  quadro do mural: tabela (item, commessa, cliente, descrição, peso, status,
-  matéria-prima — por enquanto vazia —, início/término/progresso de
-  Caldeiraria, Usinagem e Pintura, Montagem quando houver, previsão de
-  embarque) e o Gantt por dia, uma cor por processo e o embarque em preto.
-- Período: 4 semanas ou até a semana da última entrega. Barra lateral só aqui
-  (colunas da esquerda fixas). Só visualização; clicar abre o projeto.
-- Imprimir A1 deitado (841 × 594 mm): só o cronograma, reduzido para caber.
+- A Linha do tempo virou o Cronograma de planejamento (todos os cargos; no menu
+  "Cronograma Plan."), como o quadro do mural: tabela (item, commessa,
+  cliente, descrição, peso, status colorido; matéria-prima: previsão de
+  emissão de SC MP, progresso da SC, emissão de PC MP, previsão de entrega e
+  status da MP; início/término/progresso de Caldeiraria, Usinagem, Ensaios,
+  Pintura, Decapagem, Montagem quando houver; previsão de embarque) e o Gantt
+  por dia, uma cor por processo (tons por etapa da Caldeiraria e por tipo de
+  ensaio), o ◆ da emissão de PC MP e o embarque em preto.
+- Cabeçalho em três linhas: "Sem N · data da segunda", dia e dia da semana.
+  Dias de 28 px; semanas alternam branco e branco gelo; fim de semana cinza.
+- Período: 4 semanas ou até a semana da última entrega. Só a rolagem da página:
+  o cabeçalho flutua no topo ao rolar e a barra horizontal fica presa embaixo
+  da tela (colunas da esquerda fixas). Só visualização; clicar abre o projeto.
+- Imprimir A1 deitado (841 × 594 mm, margem de 15 mm), como o quadro do mural:
+  logo SOFIR, título e caixa "DATA DE ATUALIZAÇÃO"; o cronograma é ampliado ou
+  reduzido para ocupar a folha, com grade e cores de status visíveis.
 
 ## 4.1.11 Visual (estilo do Rostag Systems)
 

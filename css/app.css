@@ -1847,7 +1847,7 @@ th button { justify-content: center; }
 .cp-atualizacao b { color: var(--ink); font-size: 12px; }
 .cp-legenda { justify-content: center; margin-bottom: 10px; }
 .cp-leg { display: inline-block; width: 18px; height: 10px; border-radius: 2px; margin-right: 4px; vertical-align: middle; }
-.cp-wrap { overflow: auto; max-height: calc(100vh - 230px); border: 1px solid var(--line); border-radius: 8px; }
+.cp-wrap { overflow-x: auto; overflow-y: hidden; border: 1px solid var(--line); border-radius: 8px; }
 .cp-tab { border-collapse: separate; border-spacing: 0; font-size: 11px; width: max-content; min-width: 100%; }
 .cp-tab th, .cp-tab td { border-right: 1px solid var(--line-soft); border-bottom: 1px solid var(--line-soft); padding: 4px 6px; white-space: nowrap; }
 .cp-tab thead th { position: sticky; top: 0; z-index: 3; background: var(--teal-deep, #1A3E9E); color: #fff; font-size: 10px; font-weight: 700; letter-spacing: .02em; text-align: center; }
@@ -1888,17 +1888,91 @@ thead .cp-fixa { z-index: 4; }
 .cp-mont, .cp-leg.cp-mont { background: #8E44AD; }
 .cp-leg.cp-emb { background: #111; }
 .cp-titulo-impressao { display: none; }
-/* impressão em A1 deitado: só o cronograma */
-@page cronograma { size: 841mm 594mm; margin: 8mm; }
-@media print {
-  body.imprimindo-cp .sidebar, body.imprimindo-cp .content-topbar, body.imprimindo-cp .rodape-autor, body.imprimindo-cp .cp-topo,
-  body.imprimindo-cp .tabpanel:not(#tab-linha), body.imprimindo-cp .toast-wrap, body.imprimindo-cp #emulador-aviso { display: none !important; }
-  body.imprimindo-cp #tab-linha { display: block !important; page: cronograma; }
-  body.imprimindo-cp .cp-card { box-shadow: none; border: 0; padding: 0; }
-  body.imprimindo-cp .cp-wrap { overflow: visible; max-height: none; border: 0; }
-  body.imprimindo-cp .cp-tab thead th, body.imprimindo-cp .cp-fixa { position: static; }
-  body.imprimindo-cp .cp-titulo-impressao { display: block; font-size: 20px; font-weight: 800; text-align: center; margin-bottom: 8px; }
-  body.imprimindo-cp * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-  body.imprimindo-cp .content-area { padding: 0; }
-}
 .cp-tab thead th.cp-fixa { background: var(--teal-deep, #1A3E9E); color: #fff; z-index: 5; }
+
+/* novo projeto: só aparecem os processos ligados; etapas e tipos com datas */
+.fm-proc-linha[hidden], .fm-proc-bloco[hidden], .fm-etapa-datas[hidden] { display: none !important; }
+.fm-proc-bloco { border-bottom: 1px solid var(--line-soft); padding-bottom: 6px; }
+.fm-proc-bloco > .fm-proc-linha:first-child { border-bottom: none; padding-bottom: 0; }
+.fm-sub { padding-left: 30px; border-bottom: none; }
+.fm-sub .fm-proc-nome { font-weight: 600; flex-direction: column; align-items: flex-start; gap: 0; }
+.fm-etapa { grid-template-columns: minmax(150px, 1fr) minmax(0, 2fr); }
+.fm-etapa-chave { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; padding-bottom: 8px; cursor: pointer; }
+.fm-etapa-datas { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.fm-etapas-nota { align-self: center; }
+.crono-item .data-fixa { color: var(--royal, var(--teal)); font-weight: 700; }
+
+/* Cronograma na tela: dias mais largos, semanas alternadas (branco / gelo), 3 linhas no cabeçalho */
+.cp-tab thead tr:nth-child(2) th { top: auto; }
+.cp-tab thead th { position: static; }
+.cp-tab thead th.cp-fixa { position: sticky; }
+.cp-tab thead .cp-dia, .cp-tab thead .cp-dsem { min-width: 28px; width: 28px; }
+.cp-g-dia { width: 28px; min-width: 28px; }
+.cp-tab thead .cp-dsem { font-size: 9px; font-weight: 600; text-transform: lowercase; background: #3B4A66; padding: 2px 0; }
+.cp-tab thead .cp-sem.cp-semA, .cp-tab thead .cp-dia.cp-semA, .cp-tab thead .cp-dsem.cp-semA { background: #2B3A55; }
+.cp-tab thead .cp-sem.cp-semB, .cp-tab thead .cp-dia.cp-semB, .cp-tab thead .cp-dsem.cp-semB { background: #45597E; }
+.cp-tab thead .cp-folga { background: #5B6478 !important; }
+.cp-linha td.cp-g-dia.cp-semA { background: #FFFFFF; }
+.cp-linha td.cp-g-dia.cp-semB { background: #EEF2F8; }
+html[data-tema="escuro"] .cp-linha td.cp-g-dia.cp-semA { background: #16203A; }
+html[data-tema="escuro"] .cp-linha td.cp-g-dia.cp-semB { background: #1F2C4D; }
+.cp-desc { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; line-height: 1.2; }
+.cp-c3 { white-space: normal !important; }
+.cp-linha td { height: 28px; }
+td.cp-st { font-weight: 700; text-align: center; font-size: 10.5px; }
+td.cp-st-andamento { background: #9AD39A !important; color: #134d13; }
+td.cp-st-atrasado { background: #F4B4B4 !important; color: #8B1111; }
+td.cp-st-paralisado { background: #BFD7F2 !important; color: #1A3E9E; }
+.cp-pc { color: #B26A00; font-weight: 700; }
+.cp-marco-pc { position: absolute; inset: 0; display: grid; place-items: center; color: #E58A2E; font-size: 14px; text-shadow: 0 0 2px #fff; pointer-events: none; }
+.cp-barras { min-height: 22px; }
+.cp-cald-montagem { background: #2E9E57; } .cp-cald-solda { background: #1E7A41; } .cp-cald-acabamento { background: #69C28A; }
+.cp-ens, .cp-leg.cp-ens { background: #0E9AA7; }
+.cp-ens-evs { background: #0E9AA7; } .cp-ens-lp { background: #2BB8C4; } .cp-ens-pm { background: #0B7A84; } .cp-ens-us { background: #5CCFD8; } .cp-ens-estanq { background: #08636B; }
+.cp-dec, .cp-leg.cp-dec { background: #B5A12E; }
+.cp-leg.cp-pc { background: transparent; color: #E58A2E; width: auto; height: auto; font-size: 13px; }
+/* cabeçalho e barra lateral que acompanham a página */
+.cp-cab-flutua { position: fixed; top: 0; z-index: 60; overflow: hidden; background: var(--bg-panel); box-shadow: 0 2px 6px rgba(0,0,0,.15); }
+.cp-cab-flutua .cp-tab thead th.cp-fixa { position: sticky; }
+.cp-barra-flutua { position: fixed; bottom: 30px; z-index: 60; overflow-x: auto; overflow-y: hidden; height: 16px; background: var(--bg-panel); border-top: 1px solid var(--line); }
+.cp-barra-flutua > div { height: 1px; }
+.cp-cab-flutua[hidden], .cp-barra-flutua[hidden] { display: none !important; }
+/* topo da impressão: só aparece imprimindo */
+.cp-imp-topo { display: none; }
+
+/* ===== Impressão A1 deitado, como o quadro do mural (body.imprimindo-cp) ===== */
+@page cronograma { size: 841mm 594mm; margin: 15mm; }
+body.imprimindo-cp #tab-linha { page: cronograma; }
+body.imprimindo-cp .cp-imp-topo { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 24px; margin-bottom: 14px; }
+body.imprimindo-cp .cp-imp-logo { height: 48px; mix-blend-mode: multiply; }
+body.imprimindo-cp .cp-imp-titulo { font-size: 26px; font-weight: 500; letter-spacing: .02em; color: #333; }
+body.imprimindo-cp .cp-imp-data-box { border: 2px solid #333; padding: 6px 14px; text-align: center; display: flex; flex-direction: column; font-size: 12px; font-weight: 700; }
+body.imprimindo-cp .cp-imp-data-box b { font-size: 13px; }
+body.imprimindo-cp .cp-topo, body.imprimindo-cp .cp-legenda { display: none; }
+body.imprimindo-cp .cp-card { box-shadow: none; border: 0; padding: 0; width: max-content; background: #fff; }
+body.imprimindo-cp .cp-wrap { overflow: visible; border: 0; }
+body.imprimindo-cp .cp-tab { font-size: 11px; color: #000; background: #fff; }
+body.imprimindo-cp .cp-tab th, body.imprimindo-cp .cp-tab td { border: 1px solid #9aa0a8; }
+body.imprimindo-cp .cp-tab thead th { background: #1F2D4A !important; color: #fff; }
+body.imprimindo-cp .cp-tab thead .cp-folga { background: #6B7280 !important; }
+body.imprimindo-cp .cp-fixa { position: static !important; background: #fff; }
+body.imprimindo-cp .cp-linha td, body.imprimindo-cp .cp-linha:nth-child(even) td { background: #fff; }
+body.imprimindo-cp .cp-linha td { height: 26px; }
+body.imprimindo-cp .cp-c3 { max-width: 170px; min-width: 170px; }
+body.imprimindo-cp .cp-desc { -webkit-line-clamp: 2; }
+body.imprimindo-cp .cp-sub { min-width: 46px; }
+body.imprimindo-cp .cp-tab thead .cp-dia, body.imprimindo-cp .cp-tab thead .cp-dsem, body.imprimindo-cp .cp-g-dia { min-width: 24px; width: 24px; }
+body.imprimindo-cp .cp-linha td.cp-g-dia { background: #fff !important; }
+body.imprimindo-cp .cp-linha td.cp-g-dia.cp-folga { background: #C9CDD4 !important; }
+body.imprimindo-cp .cp-linha td.cp-g-dia.cp-emb { background: #000 !important; }
+body.imprimindo-cp td.cp-st-andamento { background: #9AD39A !important; }
+body.imprimindo-cp .cp-pct-meio, body.imprimindo-cp .cp-pct-ok { background: #B8BCC4 !important; }
+body.imprimindo-cp .cp-hoje { box-shadow: none !important; }
+@media print {
+  body.imprimindo-cp .sidebar, body.imprimindo-cp .content-topbar, body.imprimindo-cp .rodape-autor,
+  body.imprimindo-cp .tabpanel:not(#tab-linha), body.imprimindo-cp .toast-wrap, body.imprimindo-cp #emulador-aviso,
+  body.imprimindo-cp .cp-cab-flutua, body.imprimindo-cp .cp-barra-flutua { display: none !important; }
+  body.imprimindo-cp #tab-linha { display: block !important; }
+  body.imprimindo-cp .content-area { padding: 0 !important; }
+  body.imprimindo-cp, body.imprimindo-cp * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}
