@@ -388,26 +388,21 @@
 
 <!-- ==================== LINHA DO TEMPO ==================== -->
 <div class="tabpanel" id="tab-linha">
-  <div id="timeline-wrap" style="display:grid; grid-template-columns:260px 1fr; gap:18px;">
-    <div class="card panel-pad" style="max-height:calc(100vh - 140px); overflow-y:auto;">
-      <div class="panel-title" data-i18n="x.todosProjetos">Todos os projetos</div>
-      <div id="tl-sidebar-list"></div>
+  <div class="card panel-pad cp-card">
+    <div class="cp-topo">
+      <div class="fab-visoes tl-visao" id="tl-visao" role="tablist"></div>
+      <div class="fab-visoes cp-periodo" id="cp-periodo" role="tablist"></div>
+      <div class="cp-atualizacao" id="cp-atualizacao"></div>
+      <button type="button" class="btn btn-outline btn-mini" data-acao="imprimirCronograma" data-i18n="cp.imprimir">🖨 Imprimir A1</button>
     </div>
-    <div class="card panel-pad" style="max-height:calc(100vh - 140px); overflow-y:auto;">
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px; gap:12px; flex-wrap:wrap;">
-        <span class="panel-title" style="margin-bottom:0;" data-i18n="x.linhaTitulo">Linha do tempo das entregas</span>
-        <div class="fab-visoes tl-visao" id="tl-visao" role="tablist"></div>
-        <div class="legend gt-legenda">
-          <span><span class="gt-leg gt-pcp"></span><span data-i18n="proc.pcp">PCP</span></span>
-          <span><span class="gt-leg gt-cald"></span><span data-i18n="proc.cald">Caldeiraria</span></span>
-          <span><span class="gt-leg gt-usi"></span><span data-i18n="proc.usi">Usinagem</span></span>
-          <span><span class="gt-leg gt-pint"></span><span data-i18n="proc.pint">Pintura</span></span>
-          <span><span class="gt-leg gt-mont"></span><span data-i18n="proc.mont">Montagem mecânica</span></span>
-          <span><span class="gt-losango-leg">◆</span><span data-i18n="tl.entrega">Entrega</span></span>
-        </div>
-      </div>
-      <div id="timeline-track"></div>
+    <div class="legend cp-legenda">
+      <span><span class="cp-leg cp-cald"></span><span data-i18n="proc.cald">Caldeiraria</span></span>
+      <span><span class="cp-leg cp-usi"></span><span data-i18n="proc.usi">Usinagem</span></span>
+      <span><span class="cp-leg cp-pint"></span><span data-i18n="proc.pint">Pintura</span></span>
+      <span><span class="cp-leg cp-mont"></span><span data-i18n="proc.mont">Montagem mecânica</span></span>
+      <span><span class="cp-leg cp-emb"></span><span data-i18n="cp.embarque">Embarque</span></span>
     </div>
+    <div class="cp-wrap" id="timeline-track"></div>
   </div>
 </div>
 
@@ -420,29 +415,56 @@
     <div id="cu-config" hidden>
     <div class="ano-resumo" id="cu-resumo"></div>
     <div class="card panel-pad carga-bloco">
-      <div class="panel-title" data-i18n="cg.tituloMaq">Carga máquina — próximas 8 semanas</div>
-      <div class="panel-note" data-i18n="cg.notaMaq">Horas das OPs de usinagem x capacidade de cada máquina (horas/dia × 5 dias). OP na fila conta pelas datas da fila; as que ainda não foram programadas são espalhadas pela janela de produção do projeto.</div>
-      <div id="cu-grade"></div>
+      <div class="panel-title" data-i18n="cg.graficoTit">Carga semanal</div>
+      <div class="panel-note" data-i18n="cg.graficoNota">Horas programadas × horas de turno (Datas e horas). Clique numa semana para ver as máquinas dela.</div>
+      <div class="cg-graf-sem"><canvas id="chartCargaSemanas" aria-label="Carga por semana" role="img"></canvas></div>
+      <div class="cg-graf-maq-tit" id="cg-graf-maq-tit"></div>
+      <div class="cg-graf-maq" id="cg-graf-maq-box"><canvas id="chartCargaMaquinas" aria-label="Carga por máquina" role="img"></canvas></div>
+      <details class="cg-tabela"><summary data-i18n="cg.verTabela">Ver tabela</summary><div id="cu-grade"></div></details>
     </div>
-    <div class="carga-grid2">
-      <div class="card panel-pad">
-        <div class="panel-title" data-i18n="cg.maquinasTit">Máquinas</div>
-        <div class="panel-note" data-i18n="cg.maquinasNota">Horas disponíveis por dia em cada máquina. Máquina inativa sai da carga.</div>
-        <div id="cu-maquinas"></div>
-        <div class="carga-maq-form" id="cu-maq-form">
-          <input id="cu-maq-nome" maxlength="60" data-i18n-ph="cg.nomeMaquinaPh" placeholder="Nome da máquina (ex.: Torno CNC 1)" data-enter="adicionarMaquina">
-          <input id="cu-maq-tipo" maxlength="40" list="cu-tipos" data-i18n-ph="cm.tipoPh" placeholder="Tipo (ex.: Mandrilhadora)" data-i18n-title="cm.tipo" title="Tipo"><datalist id="cu-tipos"></datalist>
-          <input id="cu-maq-horas" type="number" min="0.5" max="24" step="0.5" value="8" data-i18n-title="cg.horasDia" title="Horas por dia">
-          <button type="button" class="btn btn-outline" data-acao="adicionarMaquina" data-i18n="cg.adicionar">+ Adicionar</button>
-        </div>
-        <div class="panel-title carga-setores-tit" data-i18n="cg.setoresTit">Setores do PDF da OP</div>
-        <div class="panel-note" data-i18n="cg.setoresNota">Cada operação do PDF vem com um setor. Diga em qual máquina ele roda — ou que não é máquina (ajustador, CQ...). Setor com o mesmo nome de uma máquina já é ligado sozinho.</div>
-        <div id="cu-setores"></div>
-      </div>
+    <div class="card panel-pad">
+      <div class="panel-title" data-i18n="cg.maquinasTit2">Máquinas e recursos</div>
+      <div class="panel-note" data-i18n="cg.maquinasNota2">Clique num cartão para editar. Recursos são pessoas (ajustagem, controle de qualidade) que também recebem operações.</div>
+      <div id="cu-maquinas"></div>
+    </div>
+    <div class="card panel-pad">
+      <div class="panel-title" data-i18n="cal.titulo">Datas e horas</div>
+      <div class="panel-note" data-i18n="cal.nota">Turnos, dias com expediente e exceções. A programação, o mapa e a capacidade da carga seguem este calendário.</div>
+      <div id="cu-calendario"></div>
+    </div>
+    <div class="card panel-pad" id="cu-setores-card">
+      <div class="panel-title carga-setores-tit" data-i18n="cg.setoresTit">Setores do PDF da OP</div>
+      <div class="panel-note" data-i18n="cg.setoresNota">Cada operação do PDF vem com um setor. Diga em qual máquina ele roda — ou que não é máquina (ajustador, CQ...). Setor com o mesmo nome de uma máquina já é ligado sozinho.</div>
+      <div id="cu-setores"></div>
     </div>
     </div>
   </div>
 
+</div>
+
+<!-- ==================== MÁQUINA / RECURSO ==================== -->
+<div class="modal-overlay" id="modal-maquina" role="dialog" aria-modal="true" aria-labelledby="maq-titulo">
+  <div class="modal-box">
+    <div class="modal-header">
+      <h2 id="maq-titulo">Máquina</h2>
+      <button type="button" class="modal-close" data-acao="fecharModal" data-arg="modal-maquina" data-i18n-title="btn.fechar" aria-label="Fechar">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-grid">
+        <div class="field"><label data-i18n="cg.nomeMaquinaRot">NOME</label><input id="maq-nome" maxlength="60"></div>
+        <div class="field"><label id="maq-tipo-rot" data-i18n="cm.tipoRot">TIPO</label><input id="maq-tipo" maxlength="40" list="maq-tipos"><datalist id="maq-tipos"></datalist></div>
+      </div>
+      <label class="carga-ativa"><input type="checkbox" id="maq-ativa"> <span data-i18n="cg.ativaLonga">Ativa (aparece no Carga Máquina)</span></label>
+      <label class="carga-ativa"><input type="checkbox" id="maq-cal-proprio" data-change="calProprioMaquina"> <span data-i18n="cg.calProprio">Usar calendário próprio (turnos diferentes do geral)</span></label>
+      <div id="maq-calendario"></div>
+      <div class="form-error" id="maq-erro"></div>
+    </div>
+    <div class="modal-footer">
+      <button type="button" class="btn btn-danger" id="maq-excluir" data-acao="excluirMaquinaModal" data-i18n="btn.excluir">Excluir</button>
+      <button type="button" class="btn btn-outline" data-acao="fecharModal" data-arg="modal-maquina" data-i18n="btn.cancelar">Cancelar</button>
+      <button type="button" class="btn btn-primary" data-acao="salvarMaquinaModal" data-i18n="btn.salvar">Salvar</button>
+    </div>
+  </div>
 </div>
 
 <!-- ==================== FÁBRICA (OPs) ==================== -->

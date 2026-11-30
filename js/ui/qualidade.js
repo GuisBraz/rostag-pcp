@@ -48,8 +48,10 @@ export function abrirBaixa(id) {
     botoes = (atual ? '<button type="button" class="btn btn-primary" data-acao="cqReinspecionar">' + esc(T('baixa.reinspecionar')) + '</button>' : '') +
       (!atual || atual.situacao === 'encerrada' ? '<button type="button" class="btn btn-danger" data-acao="cqNovaRnc">' + esc(T('baixa.novaRnc')) + '</button>' : '');
   } else {
-    botoes = '<button type="button" class="btn btn-success" data-acao="cqAprovar">' + esc(T('cq.aprovar')) + '</button>' +
-      '<button type="button" class="btn btn-danger" data-acao="cqNovaRnc">' + esc(T('baixa.abrirRnc')) + '</button>';
+    // usinagem: a baixa final é do programador (recurso Controle de Qualidade no Carga Máquina)
+    botoes = (o.area === 'usinagem' ? '' : '<button type="button" class="btn btn-success" data-acao="cqAprovar">' + esc(T('cq.aprovar')) + '</button>') +
+      '<button type="button" class="btn btn-danger" data-acao="cqNovaRnc">' + esc(T('baixa.abrirRnc')) + '</button>' +
+      (o.area === 'usinagem' ? '<div class="hint-txt">' + esc(T('cq.baixaNoRecurso')) + '</div>' : '');
   }
   $('baixa-botoes').innerHTML = botoes;
   abrirModal('modal-baixa', { aoFechar: function () { baixaOp = null; } });
@@ -336,7 +338,7 @@ registrarAcoes({
   cqAprovar: cqAprovar,
   confirmarAprovacao: confirmarAprovacao,
   // pelo detalhe da OP em tela cheia (Fábrica do CQ)
-  cqAprovarOp: function (id) { const o = opPorId(id); if (o && Auth.souCQ() && statusOp(o) === 'aberta') aprovarOp(o); },
+  cqAprovarOp: function (id) { const o = opPorId(id); if (o && Auth.souCQ() && statusOp(o) === 'aberta' && o.area !== 'usinagem') aprovarOp(o); },
   cqDesfazerBaixa: function (id, _b, btn) {
     const o = opPorId(id);
     if (!podeDesfazerBaixa(o)) return;

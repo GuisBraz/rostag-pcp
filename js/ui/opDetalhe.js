@@ -105,7 +105,7 @@ export function render() {
   $('opd-especial').innerHTML = o.area === 'usinagem' && !o.encerradaEm && (Auth.areaProgramador() === 'usinagem' || Auth.souGerente()) && (o.operacoes || []).length
     ? '<button type="button" class="btn btn-outline" data-acao="abrirProgEspecial" data-arg="' + esc(o.id) + '">' + esc(T('pe.botao')) + '</button>' : '';
   $('opd-cq').innerHTML = !Auth.souCQ() ? '' : (st === 'aberta'
-    ? '<button type="button" class="btn btn-success" data-acao="cqAprovarOp" data-arg="' + esc(o.id) + '">' + esc(T('cq.aprovar')) + '</button>' +
+    ? (o.area === 'usinagem' ? '' : '<button type="button" class="btn btn-success" data-acao="cqAprovarOp" data-arg="' + esc(o.id) + '">' + esc(T('cq.aprovar')) + '</button>') +
       '<button type="button" class="btn btn-danger" data-acao="cqNovaRncOp" data-arg="' + esc(o.id) + '">' + esc(T('baixa.abrirRnc')) + '</button>'
     : (st === 'retrabalho' ? '<button type="button" class="btn btn-danger" data-acao="verRncDaOp" data-arg="' + esc(o.id) + '">' + esc(T('fab.verRnc', o.rncNumero || '—')) + '</button>'
       : (podeDesfazerBaixa(o) ? '<button type="button" class="btn btn-outline" data-acao="cqDesfazerBaixa" data-arg="' + esc(o.id) + '">' + esc(T('cq.desfazer')) + '</button>' : '')));

@@ -28,6 +28,7 @@ import { renderJanelaEspecial } from './cargaEspecial.js';
 import { renderConfig as renderConfigControle } from './despertador.js';
 import { renderConfig as renderConfigContratos } from './contratos.js';
 import { renderBotoesExportar } from './dados.js';
+import { renderJanelaMaquina } from './carga.js';
 import { renderTarefas, atualizarContador as atualizarContadorTarefas } from './tarefas.js';
 import { renderNotificacoes } from './notificacoes.js';
 import { renderCarga } from './carga.js';
@@ -111,6 +112,7 @@ export function redesenhar() {
   renderConfigControle();
   renderConfigContratos();
   renderBotoesExportar();
+  renderJanelaMaquina();
   atualizarContadorTarefas();
 }
 

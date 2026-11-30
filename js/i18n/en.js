@@ -6,9 +6,9 @@ export default {
   meses:['January','February','March','April','May','June','July','August','September','October','November','December'],
   mesesCurto:['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'],
 
-  'nav.painel':'Dashboard', 'nav.projetos':'Projects', 'nav.linha':'Timeline', 'nav.config':'Settings',
+  'nav.painel':'Dashboard', 'nav.projetos':'Projects', 'nav.linha':'Planning schedule', 'nav.config':'Settings',
   'sub.painel':'Project overview — ROSTAG', 'sub.projetos':'Job order control — ROSTAG',
-  'sub.linha':'Deliveries and status over time', 'sub.config':'Account and app preferences',
+  'sub.linha':'Projects, processes and shipments — like the wall board', 'sub.config':'Account and app preferences',
   'marca.sub':'PRODUCTION PLANNING<br>AND CONTROL',
 
   'st.andamento':'In progress', 'st.concluido':'Delivered', 'st.atrasado':'Late',
@@ -305,7 +305,7 @@ export default {
   'x.entregaAtrasada':'delivery {0} late', 'x.entregaHoje':'delivery is today', 'x.entregaEm':'delivery in {0}',
   'x.tarefaAtraso':'{0} on task “{1}”', 'x.tarefaVence':'task “{0}” due on {1}',
 'x.todosProjetos':'All projects',
-  'x.linhaTitulo':'Timeline (Gantt)',
+  'x.linhaTitulo':'Planning schedule',
   'x.legAtrasado':'Late', 'x.legFinalizado':'Delivered / Cancelled', 'x.legAndamento':'In progress',
   'x.legParalisado':'On hold',
 
@@ -670,4 +670,7 @@ export default {
   'tl.entrega':'Delivery', 'tl.hoje':'Today', 'tl.mes1':'Jan', 'tl.mes2':'Feb', 'tl.mes3':'Mar', 'tl.mes4':'Apr', 'tl.mes5':'May', 'tl.mes6':'Jun', 'tl.mes7':'Jul', 'tl.mes8':'Aug', 'tl.mes9':'Sep', 'tl.mes10':'Oct', 'tl.mes11':'Nov', 'tl.mes12':'Dec',
   'cm.colAguardando':'Waiting for scheduling', 'cm.colProgramadas':'Scheduled', 'cm.colFinalizadas':'Finished', 'cm.nadaFinalizado':'No operation finished in the last 7 days.', 'cm.verMais':'show more ({0})', 'cm.verMenos':'only the last 7 days', 'cm.dicaArrastar':'drag the cards between columns', 'cm.passouFim':'past its end', 'cm.reordenada':'Queue order of {0} changed: the following ones were rescheduled.', 'cm.opFinalizada':'Operation of work order {0} finished on {1}.', 'cm.secAcoes':'Actions', 'cm.finalizarOp':'Finish operation', 'n.cm-atrasada':'{0}: work order {1} is past its planned end and not finished', 'n.cm-atrasadaM':'{0} · planned end {1}. Drag it to Finished or reschedule.',
   'ger.bomDia':'Good morning', 'ger.boaTarde':'Good afternoon', 'ger.boaNoite':'Good evening', 'ger.semana':'Week {0}',
+  'cal.titulo':'Dates and hours', 'cal.nota':'Shifts, working days and exceptions. Scheduling, the map and load capacity follow this calendar.', 'cal.turnos':'Shifts', 'cal.nomeTurno':'Shift name', 'cal.intervalo':'Break', 'cal.indefinido':'Not set', 'cal.definido':'Set', 'cal.almIni':'Break start', 'cal.almFim':'Break end', 'cal.addTurno':'+ Shift', 'cal.nTurno':'Shift {0}', 'cal.semana':'Working week', 'cal.copiarSeg':'Copy Monday to Tuesday–Friday', 'cal.excecoes':'Exceptions by date', 'cal.fechado':'Closed', 'cal.ateH':'overtime until {0}', 'cal.semExcecoes':'No exceptions.', 'cal.data':'Date', 'cal.horaExtra':'Overtime until', 'cal.addExcecao':'Add exception', 'cal.exNota':'No shift ticked = closed (holiday, shutdown). With shifts = extra day or different shifts. Overtime extends the day\'s last shift.', 'cal.horaInvalida':'Invalid time (use hh:mm).', 'cal.dia0':'Sun', 'cal.dia1':'Mon', 'cal.dia2':'Tue', 'cal.dia3':'Wed', 'cal.dia4':'Thu', 'cal.dia5':'Fri', 'cal.dia6':'Sat', 'cg.graficoTit':'Weekly load', 'cg.graficoNota':'Scheduled hours × shift hours (Dates and hours). Click a week to see its machines.', 'cg.verTabela':'Show table', 'cg.maquinasTit2':'Machines and resources', 'cg.maquinasNota2':'Click a card to edit. Resources are people (fitting, quality control) that also receive operations.', 'cg.setoresPend':'{0} sector(s) without a machine — choose below', 'cg.naFila':'{0} queued', 'cg.calProprioCurto':'own calendar', 'cg.novaMaquina':'+ New machine', 'cg.recursosTit':'Resources (people)', 'cg.novoRecurso':'+ New resource', 'cg.capSem':'{0} h/week', 'cg.cargaPct':'Load', 'cg.capacidade100':'Capacity (100%)', 'cg.tipSemana':'{0}% · {1} h of {2} h', 'cg.maqNaSemana':'Machines — {0}', 'cg.editarRecurso':'Edit resource', 'cg.novoRecursoTit':'New resource', 'cg.editarMaquina':'Edit machine', 'cg.novaMaquinaTit':'New machine', 'cg.quemFaz':'WHO DOES IT (e.g. Fitter)', 'cg.calDepois':'After saving, you can turn on an own calendar for this machine.', 'cg.excluirMaquinaQ2':'Delete {0}? The {1} queued operation(s) go back to "Waiting for scheduling". This cannot be undone.', 'cg.maquinaExcluida':'{0} deleted.', 'cg.nomeMaquinaRot':'NAME', 'cm.tipoRot':'TYPE (e.g. Boring mill)', 'cg.ativaLonga':'Active (shows in Machine Load)', 'cg.calProprio':'Use own calendar (shifts different from the general one)',
+  'cm.opConcluida':'Work order {0} completed (final close-out).', 'cq.baixaNoRecurso':'Machining: the final close-out is done by the scheduler in the Quality Control resource of Machine Load. Here you open an NCR if the part is rejected.',
+  'cp.imprimir':'🖨 Print A1', 'cp.embarque':'Shipment', 'cp.periodo.4sem':'4 weeks', 'cp.periodo.tudo':'Until the last delivery', 'cp.atualizacao':'Updated on:', 'cp.item':'ITEM', 'cp.commessa':'JOB', 'cp.cliente':'CLIENT', 'cp.descricao':'DESCRIPTION', 'cp.peso':'WEIGHT', 'cp.status':'STATUS', 'cp.mp':'Raw material', 'cp.prevSc':'Planned RM request', 'cp.progSc':'RM request progress', 'cp.prevMp':'Planned RM arrival', 'cp.statusMp':'RM status', 'cp.inicio':'Start', 'cp.termino':'End', 'cp.progresso':'Progress', 'cp.prevEmbarque':'PLANNED SHIPMENT', 'cp.emDia':'On time', 'cp.atrasado':'Late', 'cp.emEspera':'On hold', 'cp.tituloImpressao':'Planning schedule — updated on {0}',
 };
