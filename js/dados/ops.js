@@ -78,8 +78,8 @@ export function gravarPlanilha(projeto, comparacao) {
 
 function operacoesLimpa(lista) {
   return (lista || []).map(function (o) {
-    return { n: String(o.n || '').slice(0, 6), setor: String(o.setor || '').slice(0, 60), horas: Number(o.horas) || 0, etapa: String(o.etapa || '').slice(0, 40),
-      texto: String(o.texto || '').slice(0, 1500) };
+    // só o percurso (recurso e horas): o texto do roteiro não é guardado
+    return { n: String(o.n || '').slice(0, 6), setor: String(o.setor || '').slice(0, 60), horas: Number(o.horas) || 0, etapa: String(o.etapa || '').slice(0, 40) };
   }).slice(0, 60);
 }
 

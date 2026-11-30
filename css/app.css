@@ -2024,7 +2024,7 @@ body.imprimindo-cp .cp-fixa { position: static; }
   #tab-carga .cmk-col:first-child { border-top: 0; }
 }
 
-/* Janela da OP na Carga Máquina: maior; dados, previsto e ajustes do programador */
+/* (antiga janela da OP — substituída pela tela cheia abaixo) */
 .cm-dia-box.cm-op-grande { max-width: 900px; width: calc(100% - 32px); }
 .cm-op { padding: 14px 18px; }
 .cm-op-topo { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 4px; }
@@ -2110,3 +2110,42 @@ body.imprimindo-cp .cp-fixa { position: static; }
   .cfm-grade { grid-template-columns: 130px auto; }
 }
 @media (prefers-reduced-motion: reduce) { .cfm-blk { transition: none; } }
+
+/* ===== OP em tela cheia na Carga Máquina: textos centralizados ===== */
+#modal-cm-dia.cm-op-tela .modal-box { width: 100vw; max-width: none; height: 100vh; max-height: none; border-radius: 0; display: flex; flex-direction: column; margin: 0; }
+#modal-cm-dia.cm-op-tela .modal-header { text-align: center; justify-content: center; position: relative; }
+#modal-cm-dia.cm-op-tela .modal-header .modal-close { position: absolute; right: 16px; top: 50%; transform: translateY(-50%); }
+#modal-cm-dia.cm-op-tela .modal-body { flex: 1; overflow: auto; }
+#modal-cm-dia.cm-op-tela .modal-footer { justify-content: center; }
+.cmo { max-width: 1100px; margin: 0 auto; padding: 10px 16px 20px; text-align: center; }
+.cmo-topo { margin: 6px 0 20px; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.cmo-eq { font-size: 26px; font-weight: 800; line-height: 1.15; }
+.cmo-peca { font-size: 15px; font-weight: 600; color: var(--ink-dim); }
+.cmo-topo .pill-cm { margin-top: 6px; }
+.cmo-espera { margin-top: 6px; font-size: 13px; font-weight: 600; color: var(--amber-ink, #8A5D0E); }
+.cmo-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-bottom: 14px; align-items: start; }
+.cmo-card { background: var(--bg-panel); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px 16px; }
+.cmo-tit { font-size: 11px; font-weight: 800; letter-spacing: .07em; text-transform: uppercase; color: var(--ink-dim); padding-bottom: 8px; margin-bottom: 8px; border-bottom: 1px solid var(--line-soft); }
+.cmo-dado { display: flex; flex-direction: column; gap: 2px; margin-top: 10px; }
+.cmo-dado span { font-size: 10.5px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--ink-faint); }
+.cmo-dado b { font-size: 14px; font-weight: 600; }
+.cmo-dado b.cmo-grande { font-size: 18px; font-weight: 800; }
+.cmo-percurso { list-style: none; margin: 6px 0 0; padding: 0; display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.cmo-percurso li:not(.cmo-seta) { border: 1px solid var(--line); border-radius: 999px; padding: 4px 14px; font-size: 13px; }
+.cmo-percurso li small { display: block; font-size: 11px; color: var(--ink-faint); }
+.cmo-percurso li.aqui { background: var(--royal); border-color: var(--royal); color: #fff; }
+.cmo-percurso li.aqui small { color: rgba(255,255,255,.8); }
+.cmo-percurso li.feita { color: var(--green); border-color: color-mix(in srgb, var(--green) 40%, var(--line)); }
+.cmo-seta { color: var(--ink-faint); font-size: 12px; line-height: 1; }
+.cmo-vazio { color: var(--rust); font-weight: 600; margin-top: 10px; }
+.cmo-ajustes { max-width: 720px; margin: 0 auto; }
+.cmo-campos { display: flex; flex-wrap: wrap; justify-content: center; gap: 16px; margin: 8px 0 12px; }
+.cmo-campos label { display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 10.5px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; color: var(--ink-faint); }
+.cmo-campos input { font-size: 15px; padding: 8px 12px; text-align: center; }
+.cmo-botoes { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-bottom: 10px; }
+@media (max-width: 760px) { .cmo-cards { grid-template-columns: 1fr; } }
+/* espera do recurso anterior e OPs sem percurso */
+.cmk-espera { color: var(--amber-ink, #8A5D0E); font-weight: 700; }
+.cm-semperc { margin: 10px 0 0; padding: 10px 14px; border: 1px solid var(--rust); border-radius: 10px; background: var(--rust-bg); color: var(--ink); }
+.cm-semperc summary { cursor: pointer; font-weight: 700; color: var(--rust); }
+.cm-semperc ul { margin: 8px 0 0; padding-left: 18px; font-size: 12.5px; line-height: 1.7; max-height: 260px; overflow: auto; }

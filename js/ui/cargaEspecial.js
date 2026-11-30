@@ -216,7 +216,7 @@ function renderEsp() {
   const ops = Prog.opsDeMaquina(o, estado.maquinas, estado.setores);
   $('pe-titulo').textContent = T('pe.titulo', o.numero);
   $('pe-sub').textContent = T('pe.sub', o.commessa || '', o.descricao || o.desenho || '', total);
-  $('pe-corpo').innerHTML = '<table class="ord-tab pe-tab"><thead><tr><th>Nº</th><th>' + esc(T('cm.operacao')) + '</th><th class="num">' + esc(T('cm.horas')) + '</th><th>' + esc(T('pe.maquinas')) + '</th><th></th></tr></thead><tbody>' +
+  $('pe-corpo').innerHTML = '<table class="ord-tab pe-tab"><thead><tr><th>Nº</th><th>' + esc(T('cm.recurso')) + '</th><th class="num">' + esc(T('cm.horas')) + '</th><th>' + esc(T('pe.maquinas')) + '</th><th></th></tr></thead><tbody>' +
     (ops.length ? ops.map(function (x) {
       const partes = partesDe(esp.opId, x.n);
       const onde = partes.length ? partes.map(function (p) { return esc(p.m.nome) + (p.f.parte ? ' <small>(' + esc(T('pe.pc', p.f.parte.pecas)) + ')</small>' : ''); }).join(' / ')
