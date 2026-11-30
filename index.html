@@ -388,7 +388,7 @@
 
 <!-- ==================== LINHA DO TEMPO ==================== -->
 <div class="tabpanel" id="tab-linha">
-  <div class="card panel-pad cp-card">
+  <div class="cp-card cp-pagina">
     <div class="cp-imp-topo">
       <img src="img/logo-sofir.png" alt="SOFIR" class="cp-imp-logo">
       <div class="cp-imp-titulo" data-i18n="cp.tituloImp">CRONOGRAMA DE PLANEJAMENTO</div>
@@ -400,16 +400,14 @@
       <div class="cp-atualizacao" id="cp-atualizacao"></div>
       <button type="button" class="btn btn-outline btn-mini" data-acao="imprimirCronograma" data-i18n="cp.imprimir">🖨 Imprimir A1</button>
     </div>
-    <div class="legend cp-legenda">
-      <span><span class="cp-leg cp-cald"></span><span data-i18n="proc.cald">Caldeiraria</span></span>
-      <span><span class="cp-leg cp-usi"></span><span data-i18n="proc.usi">Usinagem</span></span>
-      <span><span class="cp-leg cp-ens"></span><span data-i18n="proc.ens">Ensaios</span></span>
-      <span><span class="cp-leg cp-pint"></span><span data-i18n="proc.pint">Pintura</span></span>
-      <span><span class="cp-leg cp-dec"></span><span data-i18n="proc.dec">Decapagem</span></span>
-      <span><span class="cp-leg cp-mont"></span><span data-i18n="proc.mont">Montagem mecânica</span></span>
-      <span><span class="cp-leg cp-pc">◆</span><span data-i18n="fm.pcMp">Emissão de PC MP</span></span>
-      <span><span class="cp-leg cp-emb"></span><span data-i18n="cp.embarque">Embarque</span></span>
+    <div class="cp-filtros" role="search">
+      <label for="cp-f-mes"><span data-i18n="cp.f.mes">MÊS DE ENTREGA</span><select id="cp-f-mes" data-change="cpFiltroMes"></select></label>
+      <label for="cp-f-com"><span data-i18n="cp.f.com">COMMESSA</span><input id="cp-f-com" type="search" placeholder="2026-004" autocomplete="off"></label>
+      <label for="cp-f-cli"><span data-i18n="cp.f.cli">CLIENTE</span><select id="cp-f-cli" data-change="cpFiltroCli"></select></label>
+      <button type="button" class="cp-limpar" data-acao="cpLimparFiltros" data-i18n="cp.f.limpar">Limpar filtros</button>
+      <span class="cp-contagem" id="cp-contagem"></span>
     </div>
+    <div class="cp-legenda" id="cp-legenda"></div>
     <div class="cp-wrap" id="timeline-track"></div>
   </div>
 </div>

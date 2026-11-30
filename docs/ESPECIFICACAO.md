@@ -393,21 +393,29 @@ aprovada; peça morta sai do total (a OP de retrabalho que nasce dela entra).
 ## 4.1.13 Cronograma de planejamento
 
 - A Linha do tempo virou o Cronograma de planejamento (todos os cargos; no menu
-  "Cronograma Plan."), como o quadro do mural: tabela (item, commessa,
-  cliente, descrição, peso, status colorido; matéria-prima: previsão de
-  emissão de SC MP, progresso da SC, emissão de PC MP, previsão de entrega e
-  status da MP; início/término/progresso de Caldeiraria, Usinagem, Ensaios,
-  Pintura, Decapagem, Montagem quando houver; previsão de embarque) e o Gantt
-  por dia, uma cor por processo (tons por etapa da Caldeiraria e por tipo de
-  ensaio), o ◆ da emissão de PC MP e o embarque em preto.
-- Cabeçalho em três linhas: "Sem N · data da segunda", dia e dia da semana.
-  Dias de 28 px; semanas alternam branco e branco gelo; fim de semana cinza.
+  "Cronograma Plan."), como o quadro do mural, mas na própria página: sem
+  folha branca colada nem grade; linhas e colunas separadas por traços leves
+  (mais marcados entre os grupos e no começo de cada semana).
+- Colunas: projeto num bloco só (commessa · OM; cliente · descrição · peso),
+  status em etiqueta; matéria-prima (SC MP com progresso da "SC chapas", PC MP,
+  entrega e status da MP — esses dois ligam depois com dados reais); período e
+  progresso de Caldeiraria, Usinagem e Pintura, período de Ensaios, Decapagem
+  e Montagem (quando houver); embarque. Cada grupo com o título sublinhado na
+  cor do processo.
+- Gantt por dia (24 px), com uma forma por processo em cada dia trabalhado:
+  quadrado Caldeiraria, losango Usinagem, círculo Ensaios, estrela Pintura,
+  triângulo Decapagem, hexágono Montagem mecânica (cada processo na sua faixa
+  dentro da linha; etapas e tipos de ensaio pelas próprias datas). Etiqueta
+  "PC" na emissão de PC MP, bloco escuro no embarque, linha de hoje, fim de
+  semana em faixa suave, cabeçalho "Sem N dd/mm" com dia da semana e dia.
+- Filtros no topo: mês de entrega, commessa (busca também pela OM) e cliente,
+  com "Limpar filtros" e a contagem de projetos.
 - Período: 4 semanas ou até a semana da última entrega. Só a rolagem da página:
   o cabeçalho flutua no topo ao rolar e a barra horizontal fica presa embaixo
-  da tela (colunas da esquerda fixas). Só visualização; clicar abre o projeto.
-- Imprimir A1 deitado (841 × 594 mm, margem de 15 mm), como o quadro do mural:
-  logo SOFIR, título e caixa "DATA DE ATUALIZAÇÃO"; o cronograma é ampliado ou
-  reduzido para ocupar a folha, com grade e cores de status visíveis.
+  da tela (coluna do projeto fixa). Só visualização; clicar abre o projeto.
+- Imprimir A1 deitado (841 × 594 mm, margem de 15 mm): logo SOFIR, título e
+  caixa "DATA DE ATUALIZAÇÃO"; o cronograma ampliado ou reduzido para ocupar a
+  folha, no mesmo visual da tela (sem os filtros).
 
 ## 4.1.11 Visual (estilo do Rostag Systems)
 
