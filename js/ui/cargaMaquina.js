@@ -663,7 +663,7 @@ function mapa(ag, h, semSeletor) {
     '<div class="cm-tl-nav"><button type="button" class="cm-ic" data-acao="navMapaCargaMaq" data-arg="-1" title="' + esc(T('cm.ant')) + '" aria-label="' + esc(T('cm.ant')) + '">◀</button>' +
     '<button type="button" class="btn btn-outline btn-mini" data-acao="navMapaCargaMaq" data-arg="0">' + esc(T('cm.hoje')) + '</button>' +
     '<button type="button" class="cm-ic" data-acao="navMapaCargaMaq" data-arg="1" title="' + esc(T('cm.prox')) + '" aria-label="' + esc(T('cm.prox')) + '">▶</button></div></div></div>';
-  if (!itens.length) return seletor(ag) + '<div class="card cm-tl-card">' + barra + '<div class="empty-state panel-pad">' + esc(T('cm.mapaVazio', m.nome)) + '</div></div>';
+  if (!itens.length) return (semSeletor ? '' : seletor(ag)) + '<div class="card cm-tl-card">' + barra + '<div class="empty-state panel-pad">' + esc(T('cm.mapaVazio', m.nome)) + '</div></div>';
 
   const segs = segmentos(itens, m);
   const primeira = Prog.chaveItem(itens[0].opId, itens[0].n);

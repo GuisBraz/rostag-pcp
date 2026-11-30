@@ -422,6 +422,19 @@ aprovada; peça morta sai do total (a OP de retrabalho que nasce dela entra).
   caixa "DATA DE ATUALIZAÇÃO"; o cronograma ampliado ou reduzido para ocupar a
   folha, no mesmo visual da tela (sem os filtros).
 
+## 4.1.14 Projetos e Carga Máquina na própria página
+
+- Lista de Projetos sem folha colada: linhas e colunas com traços leves,
+  contratos com fundo levemente destacado e as OMs recuadas com uma guia;
+  "Finalizar" e "+ Nova OM" como botões de contorno. Filtros no topo (mês de
+  entrega, commessa/OM e cliente), além de "Mais filtros" (busca, status,
+  situação do PCP, GP e fase).
+- Carga Máquina: abas sublinhadas e os números como texto; seletor de máquinas
+  numa faixa da página; quadro (Aguardando, Programadas, Finalizadas) na
+  largura toda, separado por traços, com só os cartões das OPs como objetos; o
+  mapa de fabricação embaixo, na largura toda. As seções de "Máquinas e
+  setores" também sem cartão. O mapa sem OP não repete o seletor de máquinas.
+
 ## 4.1.11 Visual (estilo do Rostag Systems)
 
 - Fundo branco gelo liso, azul royal e celeste (tema escuro azul-marinho),

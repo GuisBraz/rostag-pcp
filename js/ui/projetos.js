@@ -65,6 +65,36 @@ const CHAVE_ABERTOS = 'rostag.contratos.abertos';
 let abertos = (function () { try { return new Set(JSON.parse(localStorage.getItem(CHAVE_ABERTOS) || '[]')); } catch (e) { return new Set(); } })();
 function gravarAbertos() { try { localStorage.setItem(CHAVE_ABERTOS, JSON.stringify(Array.from(abertos))); } catch (e) { /* sem armazenamento */ } }
 
+// Filtros do topo (mês de entrega, commessa e cliente), além dos de "Mais filtros"
+const filtroTopo = { mes: '', com: '', cli: '' };
+function nomeMes(m) { const t = new Date(m + '-15T12:00:00').toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' }); return t.charAt(0).toUpperCase() + t.slice(1); }
+function opcoesSel(id, valores, rotulo, atual) {
+  const el = $(id);
+  if (!el) return;
+  el.innerHTML = '<option value="">' + esc(T('cp.f.todos')) + '</option>' + valores.map(function (v) {
+    return '<option value="' + esc(v) + '"' + (v === atual ? ' selected' : '') + '>' + esc(rotulo(v)) + '</option>';
+  }).join('');
+}
+function passaTopo(p) {
+  const c = filtroTopo.com.trim().toLowerCase();
+  return (!filtroTopo.mes || String(p.entrega || '').slice(0, 7) === filtroTopo.mes) &&
+    (!filtroTopo.cli || p.cliente === filtroTopo.cli) &&
+    (!c || (String(p.commessa || '') + ' ' + String(p.om || '')).toLowerCase().indexOf(c) >= 0);
+}
+function prepararFiltrosTopo(base) {
+  const meses = Array.from(new Set(base.map(function (p) { return String(p.entrega || '').slice(0, 7); }).filter(Boolean))).sort();
+  const clientes = Array.from(new Set(base.map(function (p) { return p.cliente; }).filter(function (c) { return c && c !== '—'; }))).sort(function (a, b) { return a.localeCompare(b, 'pt-BR'); });
+  if (filtroTopo.mes && meses.indexOf(filtroTopo.mes) < 0) filtroTopo.mes = '';
+  if (filtroTopo.cli && clientes.indexOf(filtroTopo.cli) < 0) filtroTopo.cli = '';
+  opcoesSel('pl-f-mes', meses, nomeMes, filtroTopo.mes);
+  opcoesSel('pl-f-cli', clientes, function (x) { return x; }, filtroTopo.cli);
+  const busca = $('pl-f-com');
+  if (busca && !busca.dataset.ouvindo) {
+    busca.dataset.ouvindo = '1';
+    busca.addEventListener('input', function () { filtroTopo.com = busca.value; renderProjetos(); });
+  }
+}
+
 function linhaProjeto(p, comFinalizar, sub) {
   const st = Projeto.status(p), and = andamentoDe(p);
   const com = sub ? '<span class="om-sub" title="' + esc(nomeProjeto(p)) + '">' + (p.om ? esc(T('om.rot', p.om)) : '<span class="om-falta">' + esc(T('om.semOm')) + '</span>') + '</span>' : esc(nomeProjeto(p));
@@ -105,7 +135,9 @@ export function renderProjetos() {
   }).join('') + (comFinalizar ? '<th class="col-finalizar">' + esc(T('fin.coluna')) + '</th>' : '');
 
   const total = estado.projetos.length;
-  const lista = filtrarProj().slice().sort(function (a, b) {
+  const base = filtrarProj();
+  prepararFiltrosTopo(base);
+  const lista = base.filter(passaTopo).sort(function (a, b) {
     const va = valorOrdenacao(a, estado.ordem.campo), vb = valorOrdenacao(b, estado.ordem.campo);
     if (typeof va === 'number' && typeof vb === 'number') return (va - vb) * estado.ordem.dir;
     return String(va).localeCompare(String(vb), 'pt-BR', { numeric: true }) * estado.ordem.dir;
@@ -128,7 +160,7 @@ export function renderProjetos() {
     return;
   }
   // com busca digitada, os contratos abrem para mostrar a OM encontrada
-  const buscando = !!String(estado.filtroProj.busca || '').trim();
+  const buscando = !!String(estado.filtroProj.busca || '').trim() || !!filtroTopo.com.trim();
   const linhas = function (gs, chaveAberto) {
     return gs.map(function (g) {
       if (g.projeto) return linhaProjeto(g.projeto, comFinalizar, false);
@@ -186,6 +218,9 @@ registrarAcoes({
     renderProjetos();
   },
   abrirProjeto: function (id) { irPara('projetos', id); },
+  plFiltroMes: function (v) { filtroTopo.mes = v || ''; renderProjetos(); },
+  plFiltroCli: function (v) { filtroTopo.cli = v || ''; renderProjetos(); },
+  plLimparFiltros: function () { filtroTopo.mes = ''; filtroTopo.cli = ''; filtroTopo.com = ''; const c = $('pl-f-com'); if (c) c.value = ''; renderProjetos(); },
   alternarContrato: function (c) {
     if (abertos.has(c)) abertos.delete(c); else abertos.add(c);
     gravarAbertos();

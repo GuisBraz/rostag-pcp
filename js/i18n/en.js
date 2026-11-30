@@ -677,4 +677,5 @@ export default {
   'cp.semN':'Wk {0}', 'cp.pcMp':'RM purchase order', 'cp.tituloImp':'PLANNING SCHEDULE', 'cp.dataAtualizacao':'UPDATED ON:',
   'cp.projeto':'Project', 'cp.scMp':'RM req.', 'cp.pcMpCurto':'RM PO', 'cp.entregaMp':'RM delivery', 'cp.periodoCol':'Period', 'cp.hoje':'Today', 'cp.ganttDe':'Processes of {0}', 'cp.f.mes':'DELIVERY MONTH', 'cp.f.com':'COMMESSA', 'cp.f.cli':'CUSTOMER', 'cp.f.todos':'All', 'cp.f.limpar':'Clear filters', 'cp.f.contagem':'{0} of {1} projects', 'cp.f.nada':'No project matches these filters.', 'cp.dsem0':'S', 'cp.dsem1':'M', 'cp.dsem2':'T', 'cp.dsem3':'W', 'cp.dsem4':'T', 'cp.dsem5':'F', 'cp.dsem6':'S',
   'fm.planejamento':'Planning', 'fm.periodo':'Period', 'fm.geral':'Overall', 'fm.geralNota':'no stage ticked (optional)', 'fm.janelaProd':'Production window: {0} → {1}', 'fm.comprasPc':'🛒 Purchasing · RM purchase order', 'fm.dataEntrega':'Delivery date *', 'fm.statusAutoCurto':'Status (automatic)',
+  'btn.maisFiltros':'More filters',
 };
