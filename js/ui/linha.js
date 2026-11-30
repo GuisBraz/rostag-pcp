@@ -1,17 +1,19 @@
 /* ---------------------------------------------------------------------------
-   Cronograma de planejamento (no lugar da Linha do tempo), como o quadro do
-   mural / MS Project: à esquerda a tabela de cada projeto (commessa, cliente,
-   descrição, peso, status, matéria-prima, início / término / progresso de cada
-   processo, previsão de embarque); à direita o Gantt por dia, com uma cor por
-   processo e o embarque em preto. Período: 4 semanas ou até a última entrega.
-   Só visualização (as datas mudam no projeto). Imprime em A1 deitado.
+   Cronograma de planejamento, como o quadro do mural mas na própria página
+   (sem folha colada): à esquerda cada projeto (commessa · OM, cliente e
+   descrição), status, matéria-prima, período e progresso de cada processo e o
+   embarque; à direita o Gantt por dia, com uma forma por processo em cada dia
+   trabalhado (quadrado Caldeiraria, losango Usinagem, círculo Ensaios, estrela
+   Pintura, triângulo Decapagem, hexágono Montagem), a etiqueta "PC" da emissão
+   de PC MP e o bloco do embarque. Filtros: mês de entrega, commessa e cliente.
+   Período: 4 semanas ou até a última entrega. Só visualização. Imprime em A1.
 --------------------------------------------------------------------------- */
 import { estado, nomeProjeto, opsDoProjeto } from '../estado.js';
-import { esc, br, hoje, nomeCurto, addDias, difDias, numeroBr } from '../nucleo/fmt.js';
+import { esc, br, hoje, addDias, numeroBr } from '../nucleo/fmt.js';
 import { inicioSemana } from '../dominio/semana.js';
 import * as Producao from '../dominio/producao.js';
 import * as Cal from '../dominio/calendario.js';
-import { T, STATUS_LABEL } from '../i18n/index.js';
+import { T } from '../i18n/index.js';
 import * as Projeto from '../dominio/projeto.js';
 import { $, registrarAcoes } from './dom.js';
 import { cor } from './graficos.js';
@@ -44,7 +46,40 @@ function daFabrica() {
 let periodo = lerPeriodo();
 function lerPeriodo() { try { return localStorage.getItem('rostag.cp.periodo') === 'tudo' ? 'tudo' : '4sem'; } catch (e) { return '4sem'; } }
 const MAX_SEMANAS = 30;
-const DIAS_SEM = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
+
+// Forma e cor de cada processo no Gantt
+const FORMA = { cald: 'quadrado', usi: 'losango', ens: 'circulo', pint: 'estrela', dec: 'triangulo', mont: 'hexagono' };
+const COR = { cald: '#2E9E57', usi: '#2453C7', ens: '#159AA6', pint: '#E58A2E', dec: '#B5A22E', mont: '#8E44AD' };
+const COM_PROGRESSO = { cald: 'caldeiraria', usi: 'usinagem', pint: null };
+const W = 24;   // largura do dia (px)
+function pontos(l) { return l.map(function (q) { return q[0].toFixed(1) + ',' + q[1].toFixed(1); }).join(' '); }
+export function svgForma(tipo, cx, cy, r, cor) {
+  if (tipo === 'quadrado') return '<rect x="' + (cx - r * 0.85).toFixed(1) + '" y="' + (cy - r * 0.85).toFixed(1) + '" width="' + (r * 1.7).toFixed(1) + '" height="' + (r * 1.7).toFixed(1) + '" rx="1.5" fill="' + cor + '"/>';
+  if (tipo === 'losango') return '<polygon points="' + pontos([[cx, cy - r * 1.1], [cx + r * 1.1, cy], [cx, cy + r * 1.1], [cx - r * 1.1, cy]]) + '" fill="' + cor + '"/>';
+  if (tipo === 'circulo') return '<circle cx="' + cx + '" cy="' + cy + '" r="' + (r * 0.95).toFixed(1) + '" fill="' + cor + '"/>';
+  if (tipo === 'triangulo') return '<polygon points="' + pontos([[cx, cy - r * 1.05], [cx + r * 1.1, cy + r * 0.85], [cx - r * 1.1, cy + r * 0.85]]) + '" fill="' + cor + '"/>';
+  const l = [];
+  if (tipo === 'hexagono') { for (let i = 0; i < 6; i++) { const t = Math.PI / 3 * i; l.push([cx + r * Math.cos(t), cy + r * Math.sin(t)]); } }
+  else { for (let i = 0; i < 10; i++) { const t = -Math.PI / 2 + Math.PI / 5 * i, rr = i % 2 ? r * 0.5 : r * 1.2; l.push([cx + rr * Math.cos(t), cy + rr * Math.sin(t)]); } }
+  return '<polygon points="' + pontos(l) + '" fill="' + cor + '"/>';
+}
+function icone(k) { return '<svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">' + svgForma(FORMA[k], 7, 7, 5, COR[k]) + '</svg>'; }
+
+// Filtros (mês de entrega, commessa e cliente) — valem até sair da página
+const filtro = { mes: '', com: '', cli: '' };
+function nomeMes(m) { const t = new Date(m + '-15T12:00:00').toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' }); return t.charAt(0).toUpperCase() + t.slice(1); }
+function opcoes(sel, valores, rotulo, atual) {
+  if (!sel) return;
+  sel.innerHTML = '<option value="">' + esc(T('cp.f.todos')) + '</option>' + valores.map(function (v) {
+    return '<option value="' + esc(v) + '"' + (v === atual ? ' selected' : '') + '>' + esc(rotulo(v)) + '</option>';
+  }).join('');
+}
+function passaFiltro(p) {
+  const c = filtro.com.trim().toLowerCase();
+  return (!filtro.mes || String(p.entrega || '').slice(0, 7) === filtro.mes) &&
+    (!filtro.cli || p.cliente === filtro.cli) &&
+    (!c || (String(p.commessa || '') + ' ' + String(p.om || '')).toLowerCase().indexOf(c) >= 0);
+}
 
 export function renderLinha() {
   if (!temMeus()) visao = 'fabrica';
@@ -57,10 +92,26 @@ export function renderLinha() {
   }).join('');
   const h = hoje();
   $('cp-atualizacao').innerHTML = '<span>' + esc(T('cp.atualizacao')) + '</span><b>' + esc(new Date(h + 'T12:00:00').toLocaleDateString('pt-BR', { weekday: 'short' }).replace('.', '') + ', ' + br(h)) + '</b>';
+  $('cp-legenda').innerHTML = Projeto.PROCESSOS.map(function (k) { return '<span>' + icone(k) + esc(T('proc.' + k)) + '</span>'; }).join('') +
+    '<span><span class="cp-pc-tag">PC</span>' + esc(T('fm.pcMp')) + '</span><span><i class="cp-leg-emb"></i>' + esc(T('cp.embarque')) + '</span>' +
+    '<span><i class="cp-leg-hoje"></i>' + esc(T('cp.hoje')) + '</span>';
   const fonte = (visao === 'meus' ? meus() : daFabrica()).filter(function (p) { return Projeto.aberto(p); });
-  const lista = fonte.slice().sort(function (a, b) { return String(a.entrega).localeCompare(String(b.entrega)) || String(a.commessa).localeCompare(String(b.commessa)); });
+  // opções dos filtros (do que existe na visão); um valor que sumiu volta para "Todos"
+  const meses = Array.from(new Set(fonte.map(function (p) { return String(p.entrega || '').slice(0, 7); }).filter(Boolean))).sort();
+  const clientes = Array.from(new Set(fonte.map(function (p) { return p.cliente; }).filter(Boolean))).sort(function (a, b) { return a.localeCompare(b, 'pt-BR'); });
+  if (filtro.mes && meses.indexOf(filtro.mes) < 0) filtro.mes = '';
+  if (filtro.cli && clientes.indexOf(filtro.cli) < 0) filtro.cli = '';
+  opcoes($('cp-f-mes'), meses, nomeMes, filtro.mes);
+  opcoes($('cp-f-cli'), clientes, function (x) { return x; }, filtro.cli);
+  const busca = $('cp-f-com');
+  if (busca && !busca.dataset.ouvindo) {
+    busca.dataset.ouvindo = '1';
+    busca.addEventListener('input', function () { filtro.com = busca.value; renderLinha(); });
+  }
+  const lista = fonte.filter(passaFiltro).sort(function (a, b) { return String(a.entrega).localeCompare(String(b.entrega)) || String(a.commessa).localeCompare(String(b.commessa)); });
+  $('cp-contagem').textContent = T('cp.f.contagem', lista.length, fonte.length);
   $('timeline-track').innerHTML = lista.length ? cronograma(lista, h)
-    : '<div class="empty-state">' + esc(T(estado.carregado ? 'lista.semProjetos' : 'x.carregandoDados')) + '</div>';
+    : '<div class="empty-state">' + esc(T(!estado.carregado ? 'x.carregandoDados' : (fonte.length ? 'cp.f.nada' : 'lista.semProjetos'))) + '</div>';
   prepararFlutuantes();
 }
 
@@ -68,26 +119,24 @@ function pctArea(ops, area) {
   const st = Producao.estatisticas(ops.filter(function (o) { return o.area === area; }));
   return st.pecas ? st.pct : null;
 }
-function celPct(v) { return '<td class="cp-pct' + (v == null ? '' : (v >= 100 ? ' cp-pct-ok' : (v > 0 ? ' cp-pct-meio' : ''))) + '">' + (v == null ? '—' : v + '%') + '</td>'; }
-function celData(d, cls) { return '<td class="cp-data' + (cls ? ' ' + cls : '') + '">' + (d ? esc(Number(d.slice(8, 10)) + '/' + Number(d.slice(5, 7)) + '/' + d.slice(2, 4)) : '') + '</td>'; }
+const VAZIO = '<span class="cp-vazio">—</span>';
+function dm(d) { return d ? d.slice(8, 10) + '/' + d.slice(5, 7) : ''; }
+function celProg(v) {
+  if (v == null) return VAZIO;
+  return '<span class="cp-prog"><i><s style="width:' + Math.max(0, Math.min(100, v)) + '%"' + (v >= 100 ? ' class="ok"' : '') + '></s></i><span>' + v + '%</span></span>';
+}
+function celPeriodo(x) { return x && x.ini && x.fim ? '<span class="cp-mono">' + esc(dm(x.ini) + ' → ' + dm(x.fim)) + '</span>' : VAZIO; }
 // Semana do ano (ISO): "Sem 48"
 function semanaIso(d) {
   const t = new Date(d + 'T12:00:00Z'), dia = t.getUTCDay() || 7;
   t.setUTCDate(t.getUTCDate() + 4 - dia);
   return Math.ceil(((t - new Date(Date.UTC(t.getUTCFullYear(), 0, 1))) / 86400000 + 1) / 7);
 }
-// Faixas do dia (uma cor por processo; etapas da caldeiraria e tipos de ensaio em tons)
-function faixas(proc, d) {
-  const l = [];
-  Projeto.PROCESSOS.forEach(function (k) {
-    const x = proc[k];
-    if (!x.on) return;
-    const et = Projeto.ETAPAS[k] ? Projeto.ETAPAS[k].filter(function (e) { const y = x.etapas[e]; return y.on && y.ini && y.fim; }) : [];
-    if (et.length) {
-      et.forEach(function (e) { const y = x.etapas[e]; if (d >= y.ini && d <= y.fim) l.push({ cls: 'cp-' + k + ' cp-' + k + '-' + e, dica: T('proc.' + k) + ' — ' + T('etapa.' + e) }); });
-    } else if (x.ini && x.fim && d >= x.ini && d <= x.fim) l.push({ cls: 'cp-' + k, dica: T('proc.' + k) });
-  });
-  return l;
+// Janelas de um processo: as etapas / tipos marcados com datas; sem etapa, a janela do processo
+function janelas(k, x) {
+  const et = Projeto.ETAPAS[k] ? Projeto.ETAPAS[k].filter(function (e) { const y = x.etapas[e]; return y.on && y.ini && y.fim; }) : [];
+  if (et.length) return et.map(function (e) { const y = x.etapas[e]; return { ini: y.ini, fim: y.fim, dica: T('proc.' + k) + ' — ' + T('etapa.' + e) }; });
+  return x.ini && x.fim ? [{ ini: x.ini, fim: x.fim, dica: T('proc.' + k) }] : [];
 }
 
 function cronograma(lista, h) {
@@ -102,58 +151,77 @@ function cronograma(lista, h) {
   }
   const dias = [];
   for (let d = ini, k = 0; d <= fim && k < 400; d = addDias(d, 1), k++) dias.push(d);
-  const semanas = [];
-  for (let k = 0; k < dias.length; k += 7) semanas.push(dias[k]);
+  const N = dias.length, pos = {};
+  dias.forEach(function (d, i) { pos[d] = i; });
   const procs = lista.map(function (p) { return Projeto.processosDe(p); });
-  const temMont = procs.some(function (x) { return x.mont.on; });
-  const mes = function (d) { return new Date(d + 'T12:00:00').toLocaleDateString('pt-BR', { month: 'short' }).replace('.', ''); };
+  const ks = Projeto.PROCESSOS.filter(function (k) { return k !== 'mont' || procs.some(function (x) { return x.mont.on; }); });
   const util = function (d) { return Cal.intervalos(null, d).length > 0; };
-  const tomSem = function (d) { return Math.floor(dias.indexOf(d) / 7) % 2 ? ' cp-semB' : ' cp-semA'; };
-  // cabeçalho em 3 linhas: grupos / colunas · semana / dia / dia da semana
-  const grupo = function (rot, n, cls) { return '<th colspan="' + n + '" class="cp-g ' + (cls || '') + '">' + esc(rot) + '</th>'; };
-  const fixo = function (cls, rot) { return '<th class="cp-fixa ' + cls + '" rowspan="3">' + esc(T(rot)) + '</th>'; };
-  const cab1 = '<tr>' + fixo('cp-c0', 'cp.item') + fixo('cp-c1', 'cp.commessa') + fixo('cp-c2', 'cp.cliente') + fixo('cp-c3', 'cp.descricao') +
-    '<th rowspan="3">' + esc(T('cp.peso')) + '</th><th rowspan="3">' + esc(T('cp.status')) + '</th>' +
-    grupo(T('cp.mp'), 5, 'cp-g-mp') + grupo(T('proc.cald'), 3, 'cp-g-cald') + grupo(T('proc.usi'), 3, 'cp-g-usi') + grupo(T('proc.ens'), 2, 'cp-g-ens') +
-    grupo(T('proc.pint'), 3, 'cp-g-pint') + grupo(T('proc.dec'), 2, 'cp-g-dec') + (temMont ? grupo(T('proc.mont'), 2, 'cp-g-mont') : '') +
-    '<th rowspan="3" class="cp-emb-col">' + esc(T('cp.prevEmbarque')) + '</th>' +
-    semanas.map(function (d, i) { return '<th colspan="' + Math.min(7, dias.length - dias.indexOf(d)) + '" class="cp-sem' + (i % 2 ? ' cp-semB' : ' cp-semA') + '">' +
-      esc(T('cp.semN', semanaIso(d))) + ' · ' + esc(Number(d.slice(8, 10)) + '-' + mes(d) + '-' + d.slice(0, 4)) + '</th>'; }).join('') + '</tr>';
-  const sub = function (l) { return l.map(function (k) { return '<th class="cp-sub" rowspan="2">' + esc(T(k)) + '</th>'; }).join(''); };
-  const cab2 = '<tr>' + sub(['cp.prevSc', 'cp.progSc', 'cp.pcMp', 'cp.prevMp', 'cp.statusMp']) + sub(['cp.inicio', 'cp.termino', 'cp.progresso']) + sub(['cp.inicio', 'cp.termino', 'cp.progresso']) +
-    sub(['cp.inicio', 'cp.termino']) + sub(['cp.inicio', 'cp.termino', 'cp.progresso']) + sub(['cp.inicio', 'cp.termino']) + (temMont ? sub(['cp.inicio', 'cp.termino']) : '') +
-    dias.map(function (d) { return '<th class="cp-dia' + tomSem(d) + (util(d) ? '' : ' cp-folga') + (d === h ? ' cp-hoje' : '') + '">' + Number(d.slice(8, 10)) + '</th>'; }).join('') + '</tr>';
-  const cab3 = '<tr>' + dias.map(function (d) { return '<th class="cp-dsem' + tomSem(d) + (util(d) ? '' : ' cp-folga') + (d === h ? ' cp-hoje' : '') + '">' + DIAS_SEM[new Date(d + 'T12:00:00Z').getUTCDay()] + '</th>'; }).join('') + '</tr>';
+  // fundo do Gantt (igual em todas as linhas): fim de semana, traço do dia e da semana, hoje
+  let fundo = '<div class="cp-camada" aria-hidden="true">';
+  dias.forEach(function (d, i) {
+    if (!util(d)) fundo += '<div class="cp-folga" style="left:' + (i * W) + 'px;width:' + W + 'px"></div>';
+    fundo += '<div class="' + (i % 7 === 0 ? 'cp-tr-sem' : 'cp-tr-dia') + '" style="left:' + (i * W) + 'px"></div>';
+  });
+  if (pos[h] != null) fundo += '<div class="cp-tr-hoje" style="left:' + (pos[h] * W) + 'px"></div>';
+  fundo += '</div>';
+  // cabeçalho: grupos / colunas · semanas / dias
+  const grupo = function (rot, n, cor) { return '<th class="cp-grupo" colspan="' + n + '"><b style="border-color:' + cor + '">' + esc(rot) + '</b></th>'; };
+  const sub = function (rot, g) { return '<th' + (g ? ' class="cp-g"' : '') + '>' + esc(T(rot)) + '</th>'; };
+  let semanas = '';
+  for (let k = 0; k < N; k += 7) semanas += '<div style="width:' + (Math.min(7, N - k) * W) + 'px"><b>' + esc(T('cp.semN', semanaIso(dias[k]))) + '</b><span>' + esc(dm(dias[k])) + '</span></div>';
+  const cab1 = '<tr><th class="cp-fixa cp-proj-th" rowspan="2">' + esc(T('cp.projeto')) + '</th><th class="cp-g" rowspan="2">' + esc(T('cp.status')) + '</th>' +
+    grupo(T('cp.mp'), 4, '#24407F') + ks.map(function (k) { return grupo(T('proc.' + k), k in COM_PROGRESSO ? 2 : 1, COR[k]); }).join('') +
+    '<th class="cp-g" rowspan="2">' + esc(T('cp.embarque')) + '</th><th class="cp-gantt-th"><div class="cp-semanas">' + semanas + '</div></th></tr>';
+  const cab2 = '<tr>' + sub('cp.scMp') + sub('cp.pcMpCurto') + sub('cp.entregaMp') + sub('cp.statusMp', true) +
+    ks.map(function (k) { return k in COM_PROGRESSO ? sub('cp.periodoCol') + sub('cp.progresso', true) : sub('cp.periodoCol', true); }).join('') +
+    '<th class="cp-gantt-th"><div class="cp-dias">' + dias.map(function (d, i) {
+      return '<div class="' + (util(d) ? '' : 'f ') + (d === h ? 'h ' : '') + (i % 7 === 0 ? 's' : '') + '" style="width:' + W + 'px">' +
+        esc(T('cp.dsem' + new Date(d + 'T12:00:00Z').getUTCDay())) + '<br><span>' + Number(d.slice(8, 10)) + '</span></div>';
+    }).join('') + '</div></th></tr>';
   const corpo = lista.map(function (p, n) {
     const st = Projeto.status(p), proc = procs[n], ops = opsDoProjeto(p.id), marcos = Projeto.marcosDe(p);
     const peso = ops.reduce(function (t, o) { return t + (Number(o.pesoTotal) || 0); }, 0);
     const abre = (Auth.veProjetos() || !!Auth.areaProgramador()) && estado.projetos.some(function (x) { return x.id === p.id; });
-    const pp = function (k) { const x = proc[k]; return x.on ? x : { ini: null, fim: null }; };
     const stTxt = st === 'paralisado' ? T('cp.emEspera') : (st === 'atrasado' ? T('cp.atrasado') : T('cp.emDia'));
+    const stCls = st === 'paralisado' ? 'espera' : (st === 'atrasado' ? 'atrasado' : 'emdia');
     // progresso da SC MP: a tarefa "SC chapas" do checklist feita
     const sc = (p.checklist || []).find(function (i) { return String(i.t || '').toUpperCase().replace(/[^A-Z]/g, '') === 'SCCHAPAS'; });
-    const gantt = dias.map(function (d) {
-      const fx = faixas(proc, d), emb = p.entrega === d, pc = marcos.pcMp === d;
-      return '<td class="cp-g-dia' + tomSem(d) + (util(d) ? '' : ' cp-folga') + (d === h ? ' cp-hoje' : '') + (emb ? ' cp-emb' : '') + '"' +
-        (emb || pc || fx.length ? ' title="' + esc([emb ? T('cp.embarque') : '', pc ? T('fm.pcMp') : ''].concat(fx.map(function (f) { return f.dica; })).filter(Boolean).join(' · ') + ' — ' + br(d)) + '"' : '') + '>' +
-        (fx.length ? '<div class="cp-barras">' + fx.map(function (f) { return '<span class="' + f.cls + '"></span>'; }).join('') + '</div>' : '') +
-        (pc ? '<span class="cp-marco-pc">◆</span>' : '') + '</td>';
-    }).join('');
+    const temOm = p.om && nomeProjeto(p) !== String(p.commessa || '');
+    // Gantt: uma faixa por processo ligado, uma forma em cada dia trabalhado
+    const faixas = ks.filter(function (k) { return proc[k].on && janelas(k, proc[k]).length; });
+    const LH = 12, H = Math.max(36, faixas.length * LH + 12), y0 = (H - faixas.length * LH) / 2 + LH / 2;
+    let sv = '<svg class="cp-formas" width="' + (N * W) + '" height="' + H + '" role="img" aria-label="' + esc(T('cp.ganttDe', nomeProjeto(p))) + '">';
+    faixas.forEach(function (k, j) {
+      const cy = y0 + j * LH;
+      janelas(k, proc[k]).forEach(function (jn) {
+        const dica = '<title>' + esc(jn.dica + ': ' + dm(jn.ini) + ' → ' + dm(jn.fim)) + '</title>';
+        dias.forEach(function (d, i) { if (d >= jn.ini && d <= jn.fim && util(d)) sv += '<g>' + dica + svgForma(FORMA[k], i * W + W / 2, cy, 4.2, COR[k]) + '</g>'; });
+      });
+    });
+    if (marcos.pcMp && pos[marcos.pcMp] != null) {
+      const x = pos[marcos.pcMp] * W + 2;
+      sv += '<g class="cp-pc"><title>' + esc(T('fm.pcMp') + ': ' + br(marcos.pcMp)) + '</title><rect x="' + x + '" y="' + (H / 2 - 7) + '" width="' + (W - 4) + '" height="14" rx="3"/>' +
+        '<text x="' + (x + (W - 4) / 2) + '" y="' + (H / 2 + 3.5) + '" text-anchor="middle">PC</text></g>';
+    }
+    if (p.entrega && pos[p.entrega] != null) sv += '<g><title>' + esc(T('cp.embarque') + ': ' + br(p.entrega)) + '</title><rect class="cp-emb" x="' + (pos[p.entrega] * W + 5) + '" y="' + (H / 2 - 10) + '" width="14" height="20" rx="4"/></g>';
+    sv += '</svg>';
     return '<tr class="cp-linha' + (abre ? ' cp-abre' : '') + '"' + (abre ? ' data-acao="abrirProjeto" data-arg="' + esc(p.id) + '" tabindex="0" role="button"' : '') + ' id="' + idElemento(p.id) + '">' +
-      '<td class="cp-fixa cp-c0">' + (n + 1) + '</td><td class="cp-fixa cp-c1 mono">' + esc(nomeProjeto(p)) + '</td><td class="cp-fixa cp-c2">' + esc(p.cliente) + '</td>' +
-      '<td class="cp-fixa cp-c3" title="' + esc(p.descricao) + '"><div class="cp-desc">' + esc(p.descricao) + '</div></td>' +
-      '<td class="cp-num">' + (peso ? numeroBr(Math.round(peso * 10) / 10) : '0,00') + '</td>' +
-      '<td class="cp-st cp-st-' + st + '">' + esc(stTxt) + '</td>' +
-      celData(marcos.scMp) + celPct(marcos.scMp || (sc && sc.done) ? (sc && sc.done ? 100 : 0) : null) + celData(marcos.pcMp, 'cp-pc') + '<td></td><td></td>' +
-      celData(pp('cald').ini) + celData(pp('cald').fim) + celPct(proc.cald.on ? pctArea(ops, 'caldeiraria') : null) +
-      celData(pp('usi').ini) + celData(pp('usi').fim) + celPct(proc.usi.on ? pctArea(ops, 'usinagem') : null) +
-      celData(pp('ens').ini) + celData(pp('ens').fim) +
-      celData(pp('pint').ini) + celData(pp('pint').fim) + celPct(null) +
-      celData(pp('dec').ini) + celData(pp('dec').fim) +
-      (temMont ? celData(pp('mont').ini) + celData(pp('mont').fim) : '') +
-      '<td class="cp-data cp-emb-col"><b>' + esc(p.entrega ? Number(p.entrega.slice(8, 10)) + '/' + Number(p.entrega.slice(5, 7)) + '/' + p.entrega.slice(2, 4) : '—') + '</b></td>' + gantt + '</tr>';
+      '<td class="cp-fixa cp-proj"><div><span class="cp-com">' + esc(String(p.commessa || '')) + '</span>' + (temOm ? ' <span class="cp-om">· OM ' + esc(p.om) + '</span>' : '') + '</div>' +
+        '<div class="cp-desc"><b>' + esc(p.cliente) + '</b> · ' + esc(p.descricao) + (peso ? ' · ' + esc(numeroBr(Math.round(peso))) + ' kg' : '') + '</div></td>' +
+      '<td class="cp-g"><span class="cp-st cp-st-' + stCls + '">' + esc(stTxt) + '</span></td>' +
+      '<td>' + (marcos.scMp ? '<span class="cp-mono">' + esc(dm(marcos.scMp)) + '</span> ' + celProg(sc && sc.done ? 100 : 0) : VAZIO) + '</td>' +
+      '<td>' + (marcos.pcMp ? '<span class="cp-mono cp-pc-data">' + esc(dm(marcos.pcMp)) + '</span>' : VAZIO) + '</td>' +
+      '<td>' + VAZIO + '</td><td class="cp-g">' + VAZIO + '</td>' +
+      ks.map(function (k) {
+        const x = proc[k].on ? proc[k] : null;
+        if (!(k in COM_PROGRESSO)) return '<td class="cp-g">' + celPeriodo(x) + '</td>';
+        const area = COM_PROGRESSO[k];
+        return '<td>' + celPeriodo(x) + '</td><td class="cp-g">' + (x && area ? celProg(pctArea(ops, area)) : VAZIO) + '</td>';
+      }).join('') +
+      '<td class="cp-g"><b class="cp-mono">' + esc(p.entrega ? dm(p.entrega) : '—') + '</b></td>' +
+      '<td class="cp-gantt">' + fundo + sv + '</td></tr>';
   }).join('');
-  return '<table class="cp-tab" id="cp-tab"><thead>' + cab1 + cab2 + cab3 + '</thead><tbody>' + corpo + '</tbody></table>';
+  return '<table class="cp-tab" id="cp-tab"><thead>' + cab1 + cab2 + '</thead><tbody>' + corpo + '</tbody></table>';
 }
 
 /* ---- tela: uma rolagem só (a da página). O cabeçalho "gruda" no topo e a barra
@@ -231,6 +299,9 @@ registrarAcoes({
     try { localStorage.setItem('rostag.linha.visao', visao); } catch (e) { /* sem armazenamento */ }
     renderLinha();
   },
+  cpFiltroMes: function (v) { filtro.mes = v || ''; renderLinha(); },
+  cpFiltroCli: function (v) { filtro.cli = v || ''; renderLinha(); },
+  cpLimparFiltros: function () { filtro.mes = ''; filtro.cli = ''; filtro.com = ''; const c = $('cp-f-com'); if (c) c.value = ''; renderLinha(); },
   focarNaLinha: function (id) {
     const el = $(idElemento(id));
     if (!el) return;
