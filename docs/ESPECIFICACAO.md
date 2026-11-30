@@ -434,6 +434,10 @@ aprovada; peça morta sai do total (a OP de retrabalho que nasce dela entra).
   largura toda, separado por traços, com só os cartões das OPs como objetos; o
   mapa de fabricação embaixo, na largura toda. As seções de "Máquinas e
   setores" também sem cartão. O mapa sem OP não repete o seletor de máquinas.
+- Mapa de fabricação: com o caminho de uma OP aberto, o Esc fecha e volta ao
+  mapa completo (como o ✕).
+- Cronograma Plan.: a barra do pé da tela e a tabela rolam juntas sem uma
+  puxar a outra de volta (quem manda é a que está sendo mexida).
 
 ## 4.1.11 Visual (estilo do Rostag Systems)
 

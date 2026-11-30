@@ -249,26 +249,67 @@ function ajustarFlutuantes() {
   // barra lateral no pé da tela: quando a de verdade (fim da tabela) está abaixo da tela
   const largo = tab.scrollWidth > wrap.clientWidth + 2;
   const mostrarBarra = largo && r.top < window.innerHeight - 60 && r.bottom > window.innerHeight - 30;
+  const estavaEscondida = barra.hidden;
   barra.hidden = !mostrarBarra;
   if (mostrarBarra) {
-    barra.style.left = r.left + 'px'; barra.style.width = wrap.clientWidth + 'px';
-    barra.firstChild.style.width = tab.scrollWidth + 'px';
-    if (Math.abs(barra.scrollLeft - wrap.scrollLeft) > 1) barra.scrollLeft = wrap.scrollLeft;
+    // só reescreve o que mudou (cada escrita obriga o navegador a recalcular a tela)
+    const pos = Math.round(r.left) + '|' + wrap.clientWidth + '|' + tab.scrollWidth;
+    if (barra.dataset.pos !== pos) {
+      barra.dataset.pos = pos;
+      barra.style.left = Math.round(r.left) + 'px'; barra.style.width = wrap.clientWidth + 'px';
+      barra.firstChild.style.width = tab.scrollWidth + 'px';
+    }
+    if (estavaEscondida) copiarRolagem(wrap, barra, 'barra');
   }
+}
+// Barra do pé da tela e tabela andam juntas. Quem manda é quem a pessoa está
+// mexendo: a outra segue, e o "eco" dessa cópia (o evento de rolagem que ela
+// gera um quadro depois) é ignorado — senão uma puxava a outra de volta.
+const eco = { barra: null, wrap: null };
+function copiarRolagem(de, para, qual) {
+  if (Math.abs(para.scrollLeft - de.scrollLeft) <= 1) return;
+  para.scrollLeft = de.scrollLeft;
+  eco[qual] = para.scrollLeft;
+}
+function ehEco(el, qual) {
+  const v = eco[qual];
+  eco[qual] = null;
+  return v != null && Math.abs(el.scrollLeft - v) <= 1;
+}
+function rolouBarra() {
+  const barra = $('cp-barra-flutua'), wrap = $('timeline-track');
+  if (!barra || !wrap || ehEco(barra, 'barra')) return;
+  copiarRolagem(barra, wrap, 'wrap');
+  const cab = $('cp-cab-flutua'); if (cab && !cab.hidden) cab.scrollLeft = wrap.scrollLeft;
+}
+function rolouTabela() {
+  const barra = $('cp-barra-flutua'), wrap = $('timeline-track');
+  if (!wrap) return;
+  const cab = $('cp-cab-flutua'); if (cab && !cab.hidden) cab.scrollLeft = wrap.scrollLeft;
+  if (ehEco(wrap, 'wrap') || !barra || barra.hidden) return;
+  copiarRolagem(wrap, barra, 'barra');
+}
+// Posição do cabeçalho e da barra: no máximo uma vez por quadro
+let agendado = false;
+function agendarFlutuantes() {
+  if (agendado) return;
+  agendado = true;
+  requestAnimationFrame(function () { agendado = false; ajustarFlutuantes(); });
 }
 let versaoTab = 0;
 function prepararFlutuantes() {
   const tab = $('cp-tab'); if (tab) tab.dataset.v = String(++versaoTab);
   if (!$('cp-cab-flutua')) {
     document.body.insertAdjacentHTML('beforeend', '<div class="cp-cab-flutua" id="cp-cab-flutua" hidden></div><div class="cp-barra-flutua" id="cp-barra-flutua" hidden><div></div></div>');
-    $('cp-barra-flutua').addEventListener('scroll', function () { const w = $('timeline-track'); if (w && Math.abs(w.scrollLeft - this.scrollLeft) > 1) w.scrollLeft = this.scrollLeft; });
-    window.addEventListener('scroll', ajustarFlutuantes, { passive: true });
-    window.addEventListener('resize', ajustarFlutuantes);
+    $('cp-barra-flutua').addEventListener('scroll', rolouBarra, { passive: true });
+    window.addEventListener('scroll', agendarFlutuantes, { passive: true });
+    window.addEventListener('resize', agendarFlutuantes);
     // ao trocar de página, o cabeçalho e a barra somem (só existem no Cronograma Plan.)
     window.addEventListener('hashchange', function () { setTimeout(ajustarFlutuantes, 0); });
   }
   const w = $('timeline-track');
-  if (w && !w.dataset.ouvindo) { w.dataset.ouvindo = '1'; w.addEventListener('scroll', ajustarFlutuantes, { passive: true }); }
+  if (w && !w.dataset.ouvindo) { w.dataset.ouvindo = '1'; w.addEventListener('scroll', rolouTabela, { passive: true }); }
+  const b = $('cp-barra-flutua'); if (b) b.dataset.pos = '';
   ajustarFlutuantes();
 }
 
