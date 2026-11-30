@@ -164,13 +164,14 @@ export function renderDetalhe() {
         '<span class="nome"><span class="dot dot-' + it.situacao + '" title="' + esc(SIT_LABEL(it.situacao)) + '"></span>' +
           '<span title="' + esc(it.t) + '">' + esc(it.t) + '</span></span>' +
         '<input class="dias" type="number" min="0" max="' + DIAS_MAX_TAREFA + '" value="' + it.dias + '" data-change="mudarDias" data-arg="' + it.idx + '" ' +
-          (it.done ? 'disabled' : '') + ' aria-label="' + esc(T('cr.duracao') + ' — ' + it.t) + '">' +
-        (it.done ? '<span class="data' + classePrev + '" title="' + esc(T('cr.deAte', br(it.inicio), br(it.fim))) + '">' + br(it.fim) + '</span>'
+          (it.done || it.fixo ? 'disabled' : '') + ' aria-label="' + esc(T('cr.duracao') + ' — ' + it.t) + '">' +
+        (it.fixo ? '<span class="data data-fixa' + classePrev + '" title="' + esc(T('cr.fixa')) + '">📌 ' + br(it.fim) + '</span>'
+          : it.done ? '<span class="data' + classePrev + '" title="' + esc(T('cr.deAte', br(it.inicio), br(it.fim))) + '">' + br(it.fim) + '</span>'
           : '<input type="date" class="data data-ed' + classePrev + '" value="' + esc(it.fim || '') + '" min="' + esc(it.inicio || '') + '" max="' + esc(p.pcpFim || '') + '" data-change="mudarFimTarefa" data-arg="' + it.idx + '" title="' + esc(T('cr.deAte', br(it.inicio), br(it.fim))) + '" aria-label="' + esc(T('cr.previstoDe', it.t)) + '">') +
         '<span class="data real">' + (it.done ? br(it.doneAt) : '—') + '</span>' +
         '<button type="button" class="obs-btn' + (temObs ? ' tem' : '') + '" data-acao="abrirObs" data-arg="' + it.idx + '" title="' +
           esc(temObs ? T('cr.obsVer') : T('cr.obsAdd')) + '" aria-label="' + esc(T('cr.obs') + ' — ' + it.t) + '">' + (temObs ? '📝' : '＋') + '</button>' +
-        (it.done ? '<span></span>' : '<button type="button" class="rm" data-acao="removerItem" data-arg="' + it.idx + '" title="' + esc(T('cr.remover')) + '" aria-label="' + esc(T('cr.remover') + ' — ' + it.t) + '">✕</button>') + '</div>';
+        (it.done || it.fixo ? '<span></span>' : '<button type="button" class="rm" data-acao="removerItem" data-arg="' + it.idx + '" title="' + esc(T('cr.remover')) + '" aria-label="' + esc(T('cr.remover') + ' — ' + it.t) + '">✕</button>') + '</div>';
     }).join('');
   }
 

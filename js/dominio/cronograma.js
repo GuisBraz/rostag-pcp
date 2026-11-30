@@ -62,9 +62,14 @@ export function recalcular(p) {
   const pausas = p.paralisacoes || [];
   let fimAnterior = null;
   const itens = (p.checklist || []).map(function (item, idx) {
-    const dias = Math.max(0, Number(item.dias) || 0);
+    let dias = Math.max(0, Number(item.dias) || 0);
     let inicio, fim;
-    if (dias === 0) {
+    if (!item.done && /^\d{4}-\d{2}-\d{2}$/.test(item.fixo || '')) {
+      // 📌 tarefa com data fixa (ex.: "SC chapas" = Emissão de SC MP): termina nessa data
+      inicio = proximoUtil(fimAnterior ? addDias(fimAnterior, 1) : p.pcpInicio, pausas);
+      fim = item.fixo < inicio ? inicio : item.fixo;
+      dias = duracaoUtil(inicio, fim, pausas);
+    } else if (dias === 0) {
       // duração 0 = fecha no mesmo dia da tarefa anterior
       inicio = fim = fimAnterior || proximoUtil(p.pcpInicio, pausas);
     } else {
@@ -74,7 +79,7 @@ export function recalcular(p) {
     if (item.done && item.doneAt) fim = item.doneAt;
     fimAnterior = fim;
     return {
-      idx: idx, t: item.t, dias: dias, done: !!item.done, doneAt: item.doneAt || null,
+      idx: idx, t: item.t, dias: dias, done: !!item.done, doneAt: item.doneAt || null, fixo: item.done ? null : (item.fixo || null),
       inicio: inicio, fim: fim,
       situacao: situacao(item, fim, inicio, h, alerta, p.status === 'paralisado'),
       atrasoDias: (!item.done && fim < h) ? difDias(fim, h) : 0

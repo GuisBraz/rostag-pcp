@@ -75,7 +75,7 @@ export function aplicarRota() {
   const modulo = aba === 'painel' ? Papeis.moduloDe(Auth.papel()) : null;
   const areaP = Auth.areaProgramador();
   const nomeAba = aba === 'carga' && areaP === 'usinagem' ? 'cargaMaquina' : (aba === 'carga' && areaP === 'caldeiraria' ? 'cargaCortes' : (aba === 'fabrica' && areaP === 'caldeiraria' ? 'cargaFabrica' : aba));
-  $('page-title').innerHTML = esc(T('nav.' + nomeAba)) + (modulo ? '<span class="titulo-modulo"><span class="titulo-traco"> — </span>' + esc(T('modulo.' + modulo)) + '</span>' : '');
+  $('page-title').innerHTML = esc(T(nomeAba === 'linha' ? 'x.linhaTitulo' : 'nav.' + nomeAba)) + (modulo ? '<span class="titulo-modulo"><span class="titulo-traco"> — </span>' + esc(T('modulo.' + modulo)) + '</span>' : '');
   // o Painel Geral não tem subtítulo (a saudação ocupa o topo)
   // o Painel Geral e a Carga não têm subtítulo (a Carga usa o espaço para a programação)
   $('page-sub').textContent = aba === 'painel' || aba === 'carga' ? '' : T('sub.' + aba);

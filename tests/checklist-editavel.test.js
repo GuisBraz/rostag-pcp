@@ -66,3 +66,34 @@ test('carga máquina: operação finalizada sai da fila ativa e não volta para 
   assert.equal(Prog.enxugarFila([{ opId: 'o1', n: 0, feita: '2026-11-20T10:00' }], { o1: aprovada }, '2026-10-24').length, 1);
   assert.equal(Prog.enxugarFila(m.fila, { o1: o }, '2026-12-31').length, 1);   // OP aberta: o registro fica
 });
+
+import { fixarScMp, processosDe as proc2, validarProcessos as valida2 } from '../js/dominio/projeto.js';
+test('Emissão de SC MP fixa "SC chapas": as tarefas antes e depois se ajustam em volta', () => {
+  const p = { pcpInicio: '2026-11-02', pcpFim: '2026-11-13', paralisacoes: [], status: 'ativo',
+    checklist: ['Análise', 'Criar LM', 'SC chapas', 'Criar OP', 'Entregar'].map((t) => ({ t, dias: 2, done: false })) };
+  assert.equal(fixarScMp(p, '2026-11-09'), true);
+  assert.equal(redistribuir(p).ok, true);
+  const c = Cronograma.recalcular(p);
+  assert.equal(c.itens[2].fim, '2026-11-09');           // SC chapas termina na data fixa
+  assert.ok(c.itens[1].fim < '2026-11-09');             // as anteriores terminam antes
+  assert.equal(c.fimPrevisto, '2026-11-13');            // e o resto fecha no fim do PCP
+  fixarScMp(p, null);
+  assert.equal(p.checklist[2].fixo, undefined);
+});
+
+test('etapas: caldeiraria com montagem e acabamento (sem solda); ensaios sem tipo é aceito', () => {
+  const proc = { cald: { on: true, etapas: { montagem: { on: true, ini: '2026-12-01', fim: '2026-12-05' }, solda: { on: false }, acabamento: { on: true, ini: '2026-12-08', fim: '2026-12-10' } } },
+    ens: { on: true, etapas: {} }, usi: { on: false }, pint: { on: false }, dec: { on: false }, mont: { on: false } };
+  const v = valida2(proc, '2026-12-20');
+  assert.equal(v.ok, true);
+  assert.deepEqual([v.prodInicio, v.prodFim], ['2026-12-01', '2026-12-10']);
+  const p = proc2({ processos: proc });
+  assert.deepEqual([p.cald.ini, p.cald.fim], ['2026-12-01', '2026-12-10']);
+  assert.equal(valida2({ ...proc, cald: { on: true, etapas: { montagem: { on: true, ini: '2026-12-01', fim: null } } } }).ok, false);
+});
+
+import { migrarProjeto } from '../js/dominio/projeto.js';
+test('a data fixa da tarefa sobrevive à leitura do banco', () => {
+  const p = migrarProjeto({ id: 'x', commessa: 'c', checklist: [{ t: 'SC chapas', dias: 2, done: false, fixo: '2026-12-10' }] });
+  assert.equal(p.checklist[0].fixo, '2026-12-10');
+});
