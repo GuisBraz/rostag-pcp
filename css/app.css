@@ -1652,7 +1652,8 @@ tbody tr.linha-bloco-espera:hover td { background: var(--bg-panel-alt); }
 
 /* Novo projeto em tela cheia: duas etapas, chaves dos processos e cronograma por processo */
 .fm-tela { display: flex; flex-direction: column; }
-.fm-corpo { flex: 1; overflow: auto; width: 100%; max-width: 860px; margin: 0 auto; padding-top: 20px; }
+.fm-corpo { flex: 1; overflow: auto; width: 100%; padding: 20px max(16px, calc((100% - 1200px) / 2)) 0; box-sizing: border-box; }
+#fm-passo1 { max-width: 860px; margin: 0 auto; }
 .fm-tela .modal-header { text-align: center; }
 .fm-secao { background: var(--bg-panel); border: 1px solid var(--line); border-radius: 12px; padding: 18px 20px; margin-bottom: 16px; }
 .fm-secao-tit { font-weight: 800; font-size: 14px; margin-bottom: 6px; text-align: center; }
@@ -1668,12 +1669,7 @@ tbody tr.linha-bloco-espera:hover td { background: var(--bg-panel-alt); }
 .proc-chave input:focus-visible + .proc-sw { outline: 2px solid var(--blue, #2F5BDB); outline-offset: 2px; }
 .proc-chave:has(input:checked) { border-color: var(--blue, #2F5BDB); }
 .proc-ico { font-size: 18px; }
-.fm-proc-linha { display: grid; grid-template-columns: minmax(150px, 1fr) minmax(0, 1fr) minmax(0, 1fr); gap: 12px; align-items: end; padding: 10px 0; border-bottom: 1px solid var(--line-soft); }
-.fm-proc-linha:last-of-type { border-bottom: none; }
-.fm-proc-nome { display: flex; align-items: center; gap: 8px; font-weight: 700; padding-bottom: 8px; }
-.fm-proc-linha .field { margin: 0; }
 .fm-rodape { justify-content: center; }
-@media (max-width: 640px) { .fm-proc-linha { grid-template-columns: 1fr 1fr; } .fm-proc-nome { grid-column: span 2; padding-bottom: 0; } }
 .proc-janelas { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 8px; font-size: 12px; }
 .proc-jan b { font-weight: 700; }
 
@@ -1841,16 +1837,6 @@ th button { justify-content: center; }
 #modal-maquina .modal-box { max-width: 760px; }
 #maq-calendario { margin-top: 12px; }
 
-/* novo projeto: só aparecem os processos ligados; etapas e tipos com datas */
-.fm-proc-linha[hidden], .fm-proc-bloco[hidden], .fm-etapa-datas[hidden] { display: none !important; }
-.fm-proc-bloco { border-bottom: 1px solid var(--line-soft); padding-bottom: 6px; }
-.fm-proc-bloco > .fm-proc-linha:first-child { border-bottom: none; padding-bottom: 0; }
-.fm-sub { padding-left: 30px; border-bottom: none; }
-.fm-sub .fm-proc-nome { font-weight: 600; flex-direction: column; align-items: flex-start; gap: 0; }
-.fm-etapa { grid-template-columns: minmax(150px, 1fr) minmax(0, 2fr); }
-.fm-etapa-chave { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; padding-bottom: 8px; cursor: pointer; }
-.fm-etapa-datas { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-.fm-etapas-nota { align-self: center; }
 .crono-item .data-fixa { color: var(--royal, var(--teal)); font-weight: 700; }
 
 /* ===== Cronograma de planejamento: a própria página (sem folha colada) ===== */
@@ -1953,3 +1939,35 @@ body.imprimindo-cp .cp-fixa { position: static; }
   body.imprimindo-cp .content-area { padding: 0 !important; }
   body.imprimindo-cp, body.imprimindo-cp * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
+
+/* Novo projeto, etapa 2: cartões em grade (Planejamento, cada processo ligado, Entrega) */
+.fm-cron-topo { text-align: center; margin-bottom: 14px; }
+.fm-cron-topo .hint-txt { margin-top: 2px; }
+.fm-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 440px), 1fr)); gap: 14px; align-items: start; }
+.fm-cards-proc { display: contents; }
+.fm-card { background: var(--bg-panel); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px 8px; min-width: 0; }
+.fm-card[hidden], .fm-ln[hidden] { display: none !important; }
+.fm-card-tit { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 14px; margin-bottom: 10px; }
+.fm-ln { display: grid; grid-template-columns: minmax(0, 1fr) 150px 150px; gap: 8px; align-items: center; margin-bottom: 8px; }
+.fm-ln-cab { margin-bottom: 2px; }
+.fm-ln-cab span { font-size: 10.5px; font-weight: 700; color: var(--ink-faint); letter-spacing: .05em; }
+.fm-rot { font-size: 13px; font-weight: 600; line-height: 1.25; color: var(--ink); }
+.fm-rot small { display: block; font-weight: 400; font-size: 11px; color: var(--ink-faint); }
+.fm-ln input { width: 100%; min-width: 0; box-sizing: border-box; font: inherit; font-size: 13px; padding: 7px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg-panel); color: var(--ink); }
+.fm-ln input:focus-visible { outline: 2px solid var(--royal); outline-offset: 0; border-color: var(--royal); }
+.fm-ln input.invalid { border-color: var(--rust); background: var(--rust-bg); }
+.fm-ln input:disabled { background: var(--bg-panel-alt); color: var(--ink-dim); }
+.fm-sep { border-top: 1px solid var(--line-soft); margin: 10px 0; }
+.fm-nota { font-size: 11.5px; color: var(--ink-faint); margin: -4px 0 8px; }
+.fm-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+.fm-chip { position: relative; cursor: pointer; }
+.fm-chip input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.fm-chip span { display: inline-block; padding: 5px 12px; border: 1px solid var(--line); border-radius: 999px; font-size: 12.5px; font-weight: 600; color: var(--ink-dim); background: var(--bg-panel); }
+.fm-chip:hover span { border-color: var(--ink-faint); color: var(--ink); }
+.fm-chip input:checked + span { background: var(--royal-claro); color: var(--royal); border-color: var(--royal); }
+.fm-chip input:checked + span::before { content: '✓ '; }
+.fm-chip input:focus-visible + span { outline: 2px solid var(--royal); outline-offset: 2px; }
+.fm-janela { margin: 2px 0 4px; font-weight: 600; color: var(--ink-dim); }
+.fm-janela:empty { display: none; }
+.fm-sem-proc { text-align: center; margin-top: 12px; }
+@media (max-width: 640px) { .fm-ln { grid-template-columns: 1fr 1fr; } .fm-ln .fm-rot { grid-column: span 2; } .fm-ln-cab { display: none; } }

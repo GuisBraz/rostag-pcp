@@ -339,6 +339,11 @@ aprovada; peça morta sai do total (a OP de retrabalho que nasce dela entra).
   fim; pode ficar sem tipo e ser detalhado depois. Sem etapa marcada, vale uma
   janela geral (opcional). A janela do processo vai da 1ª etapa à última.
 - Usinagem, Pintura, Decapagem e Montagem mecânica: início e fim.
+- Layout da etapa 2: cartões em grade que ocupam a largura da tela (duas
+  colunas no computador, uma no celular): Planejamento (PCP, SC MP, Compras ·
+  PC MP), um cartão por processo ligado e Entrega (data, status automático e a
+  janela da produção calculada). Etapas e tipos de ensaio são botões de marcar;
+  ao marcar, aparece a linha com início e fim. Uma rolagem só, botões no pé.
 - A Linha do tempo virou Gantt: cada commessa numa linha, uma barra por
   processo e o losango da entrega; a escala cabe na largura da tela.
 

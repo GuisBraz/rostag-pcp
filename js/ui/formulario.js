@@ -26,26 +26,40 @@ Projeto.PROCESSOS.forEach(function (k) {
 });
 CAMPOS_PROC.push('scMp', 'pcMp');
 
-// Monta as chaves (etapa 1) e as linhas do cronograma (etapa 2) dos seis processos
-function campoData(id, rot) { return '<div class="field"><label>' + esc(rot) + '</label><input id="f-' + id + '" type="date"></div>'; }
+// Monta as chaves (etapa 1) e os cartões do cronograma (etapa 2) dos seis processos
+function campoData(id, rot) { return '<input id="f-' + id + '" type="date" aria-label="' + esc(rot) + '">'; }
+function linhaDatas(id, campo, rot, nota, dica) {
+  return '<div class="fm-ln"' + (id ? ' id="' + id + '"' : '') + '><span class="fm-rot">' + esc(rot) + (nota ? '<small>' + esc(nota) + '</small>' : '') + '</span>' +
+    campoData(campo + '-ini', dica + ' — ' + T('fm.inicio')) + campoData(campo + '-fim', dica + ' — ' + T('fm.fim')) + '</div>';
+}
 function montarProcessos() {
   if ($('f-proc-cald')) return;
   $('fm-chaves').innerHTML = Projeto.PROCESSOS.map(function (k) {
     return '<label class="proc-chave"><input type="checkbox" id="f-proc-' + k + '" data-change="alternarProcesso"><span class="proc-sw" aria-hidden="true"></span>' +
       '<span class="proc-ico">' + Projeto.SIMBOLO_PROCESSO[k] + '</span><span>' + esc(T('proc.' + k)) + '</span></label>';
   }).join('');
+  const cab = '<div class="fm-ln fm-ln-cab" aria-hidden="true"><span></span><span>' + esc(T('fm.inicio')) + '</span><span>' + esc(T('fm.fim')) + '</span></div>';
   $('fm-proc-linhas').innerHTML = Projeto.PROCESSOS.map(function (k) {
-    const nome = '<div class="fm-proc-nome"><span class="proc-ico">' + Projeto.SIMBOLO_PROCESSO[k] + '</span><span>' + esc(T('proc.' + k)) + '</span></div>';
-    if (!Projeto.ETAPAS[k]) return '<div class="fm-proc-linha" id="fm-linha-' + k + '" hidden>' + nome + campoData('proc-' + k + '-ini', T('fm.inicio')) + campoData('proc-' + k + '-fim', T('fm.fim')) + '</div>';
-    return '<div class="fm-proc-bloco" id="fm-linha-' + k + '" hidden><div class="fm-proc-linha">' + nome + '<div class="hint-txt fm-etapas-nota">' + esc(T('fm.etapasNota.' + k)) + '</div><div></div></div>' +
-      Projeto.ETAPAS[k].map(function (e) {
-        return '<div class="fm-proc-linha fm-sub fm-etapa"><label class="fm-etapa-chave"><input type="checkbox" id="f-proc-' + k + '-' + e + '" data-change="alternarProcesso"> ' + esc(T('etapa.' + e)) + '</label>' +
-          '<div class="fm-etapa-datas" id="fm-datas-' + k + '-' + e + '">' + campoData('proc-' + k + '-' + e + '-ini', T('fm.inicio')) + campoData('proc-' + k + '-' + e + '-fim', T('fm.fim')) + '</div></div>';
-      }).join('') +
+    const nome = T('proc.' + k);
+    const tit = '<div class="fm-card-tit"><span class="proc-ico">' + Projeto.SIMBOLO_PROCESSO[k] + '</span><span>' + esc(nome) + '</span></div>';
+    if (!Projeto.ETAPAS[k]) return '<section class="fm-card" id="fm-linha-' + k + '" hidden>' + tit + cab + linhaDatas('', 'proc-' + k, T('fm.periodo'), '', nome) + '</section>';
+    // etapas (Caldeiraria) / tipos (Ensaios) em botões; as datas aparecem para os marcados
+    return '<section class="fm-card" id="fm-linha-' + k + '" hidden>' + tit +
+      '<div class="fm-nota">' + esc(T('fm.etapasNota.' + k)) + '</div>' +
+      '<div class="fm-chips" role="group" aria-label="' + esc(T('fm.etapasNota.' + k)) + '">' + Projeto.ETAPAS[k].map(function (e) {
+        return '<label class="fm-chip"><input type="checkbox" id="f-proc-' + k + '-' + e + '" data-change="alternarProcesso"><span>' + esc(T('etapa.' + e)) + '</span></label>';
+      }).join('') + '</div>' + cab +
+      Projeto.ETAPAS[k].map(function (e) { return linhaDatas('fm-datas-' + k + '-' + e, 'proc-' + k + '-' + e, T('etapa.' + e), '', nome + ' — ' + T('etapa.' + e)); }).join('') +
       // sem etapa marcada: uma janela geral (projeto antigo ou ainda sem detalhar)
-      '<div class="fm-proc-linha fm-sub" id="fm-geral-' + k + '"><div class="fm-proc-nome"><span class="hint-txt">' + esc(T('fm.janelaGeral')) + '</span></div>' +
-        campoData('proc-' + k + '-ini', T('fm.inicio')) + campoData('proc-' + k + '-fim', T('fm.fim')) + '</div></div>';
+      linhaDatas('fm-geral-' + k, 'proc-' + k, T('fm.geral'), T('fm.geralNota'), nome) + '</section>';
   }).join('');
+}
+// Janela da produção (da 1ª data ao último fim dos processos), no cartão da entrega
+function atualizarJanela() {
+  const el = $('fm-janela-prod');
+  if (!el || !$('f-proc-cald')) return;
+  const vp = Projeto.validarProcessos(lerProcessos(), $('f-entrega').value || null);
+  el.textContent = vp.ok !== false && vp.prodInicio && vp.prodFim ? T('fm.janelaProd', br(vp.prodInicio), br(vp.prodFim)) : '';
 }
 
 // Tela cheia em duas etapas: 1) dados e processos · 2) cronograma
@@ -73,6 +87,7 @@ function mostrarLinhasProcesso() {
     }
   });
   $('fm-sem-processos').hidden = algum;
+  atualizarJanela();
 }
 function preencherProcessos(proc, marcos) {
   montarProcessos();
@@ -354,6 +369,7 @@ function avisarEnvolvidos(p, antes, definiuAgora) {
 ['input', 'change'].forEach(function (evt) {
   document.addEventListener(evt, function (e) {
     if (e.target && (e.target.id === 'f-pcpFim' || e.target.id === 'f-entrega')) atualizarPreviews();
+    if (e.target && e.target.closest && e.target.closest('#fm-passo2')) atualizarJanela();
   });
 });
 
