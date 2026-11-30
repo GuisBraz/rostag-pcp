@@ -315,7 +315,8 @@ describe('OPs: controle de qualidade', () => {
     await assertFails(como(Q).doc('equipes/E1/ops/op1').update({ status: 'retrabalho', rncAtualId: 'naoExiste' }));
   });
   test('só o CQ finaliza', async () => {
-    for (const uid of [M, G, P, U]) await assertFails(como(uid).doc('equipes/E1/ops/op1').update(fim({ finalizadoPorUid: uid })));
+    // o programador de usinagem dá a baixa final da OP de usinagem (recurso Controle de Qualidade) — testado à parte
+    for (const uid of [G, P]) await assertFails(como(uid).doc('equipes/E1/ops/op1').update(fim({ finalizadoPorUid: uid })));
   });
 });
 
@@ -972,6 +973,22 @@ describe('programação, finalizar e destino', () => {
     await assertFails(como(U).doc('equipes/E1/ops/op1').update(fim(U)));            // de novo, não
     await aprovada('op7', { area: 'caldeiraria', numero: '777' });
     await assertSucceeds(como(M).doc('equipes/E1/ops/op7').update(fim(M)));
+  });
+  test('baixa final do programador de usinagem: aberta → aprovada, só na área dele', async () => {
+    const fin = (uid) => ({ status: 'aprovada', finalizadoPorUid: uid, finalizadoPorNome: uid, finalizadoEm: 'x' });
+    await semear('equipes/E1/ops/op9', op({ status: 'aberta', area: 'usinagem', numero: '999' }));
+    await assertFails(como(K).doc('equipes/E1/ops/op9').update(fin(K)));      // área errada
+    await assertFails(como(U).doc('equipes/E1/ops/op9').update(fin(M)));      // em nome de outro
+    await assertSucceeds(como(U).doc('equipes/E1/ops/op9').update(fin(U)));
+  });
+  test('Datas e horas: cada programador só mexe no calendário da área dele', async () => {
+    const cal = { turnos: [{ id: 't1', nome: '1º', ini: '06:00', fim: '14:00' }], semana: { 1: ['t1'] }, excecoes: [] };
+    await assertSucceeds(como(U).doc('equipes/E1/config/calendario').set({ usinagem: cal, atualizadoEm: 'x', atualizadoPorUid: U }, { merge: true }));
+    await assertFails(como(U).doc('equipes/E1/config/calendario').set({ caldeiraria: cal, atualizadoEm: 'x', atualizadoPorUid: U }, { merge: true }));
+    await assertSucceeds(como(K).doc('equipes/E1/config/calendario').set({ caldeiraria: cal, atualizadoEm: 'y', atualizadoPorUid: K }, { merge: true }));
+    await assertFails(como(K).doc('equipes/E1/config/calendario').set({ usinagem: { ...cal, excecoes: [{ data: '2026-12-25', turnos: [] }] }, atualizadoEm: 'y', atualizadoPorUid: K }, { merge: true }));
+    await assertFails(como(Q).doc('equipes/E1/config/calendario').set({ usinagem: cal, atualizadoEm: 'z', atualizadoPorUid: Q }, { merge: true }));
+    await assertSucceeds(como(M).doc('equipes/E1/config/calendario').set({ usinagem: cal, caldeiraria: cal, atualizadoEm: 'z', atualizadoPorUid: M }));
   });
   test('baixa por quantidade: parcial só sobe e fica abaixo da qtd; encerrar leva a quantidade', async () => {
     const parcial = (uid, n) => ({ baixadas: n, baixadasEm: 'x', baixadasPorUid: uid });

@@ -5,14 +5,16 @@
    Quem grava cada coisa é decidido nas regras do Firestore.
 --------------------------------------------------------------------------- */
 import { agoraIso } from '../nucleo/fmt.js';
+import * as Cal from '../dominio/calendario.js';
 import { db } from './firebase.js';
 import * as Auth from './auth.js';
 
 let pararMaquinas = null, pararConfig = null, pararSetores = null;
+let pararCalendario = null;
 
 function equipe() { return db().collection('equipes').doc(Auth.equipeAtualId()); }
 
-export function escutar(aoMaquinas, aoConfig, aoSetores) {
+export function escutar(aoMaquinas, aoConfig, aoSetores, aoCalendario) {
   pararEscuta();
   pararMaquinas = equipe().collection('maquinas').onSnapshot(function (qs) {
     const lista = [];
@@ -23,6 +25,12 @@ export function escutar(aoMaquinas, aoConfig, aoSetores) {
   pararConfig = equipe().collection('config').doc('fabrica').onSnapshot(function (snap) {
     aoConfig(snap.exists ? snap.data() : {});
   }, function (e) { console.warn('configuração da fábrica indisponível:', e && e.code); aoConfig({}); });
+  // Datas e horas (turnos, semana e exceções) de cada área (config/calendario)
+  if (aoCalendario) {
+    pararCalendario = equipe().collection('config').doc('calendario').onSnapshot(function (snap) {
+      aoCalendario(snap.exists ? snap.data() : null);
+    }, function (e) { console.warn('calendário indisponível:', e && e.code); aoCalendario(null); });
+  }
   // setor do PDF da OP → máquina (config/setores)
   if (aoSetores) {
     pararSetores = equipe().collection('config').doc('setores').onSnapshot(function (snap) {
@@ -34,11 +42,22 @@ export function pararEscuta() {
   if (pararMaquinas) { pararMaquinas(); pararMaquinas = null; }
   if (pararConfig) { pararConfig(); pararConfig = null; }
   if (pararSetores) { pararSetores(); pararSetores = null; }
+  if (pararCalendario) { pararCalendario(); pararCalendario = null; }
+}
+// Calendário de uma área ('usinagem' | 'caldeiraria')
+export function salvarCalendario(area, cal) {
+  const dados = { atualizadoEm: agoraIso(), atualizadoPorUid: Auth.uid() };
+  dados[area === 'caldeiraria' ? 'caldeiraria' : 'usinagem'] = Cal.normalizar(cal, area);
+  return equipe().collection('config').doc('calendario').set(dados, { merge: true });
 }
 
 export function salvarMaquina(m) {
   const dados = { nome: String(m.nome || '').trim().slice(0, 60), horasDia: Number(m.horasDia), ativa: m.ativa !== false, tipo: String(m.tipo || '').trim().slice(0, 40),
     area: m.area === 'caldeiraria' ? 'caldeiraria' : 'usinagem', atualizadoEm: agoraIso() };
+  if (!(dados.horasDia > 0 && dados.horasDia <= 24)) dados.horasDia = 8;   // campo antigo (a capacidade sai do calendário)
+  // recurso de pessoas (Ajustagem, Controle de Qualidade) e calendário próprio da máquina
+  if (m.recurso) dados.recurso = true;
+  if (Object.prototype.hasOwnProperty.call(m, 'calendario')) dados.calendario = m.calendario ? Cal.normalizar(m.calendario, dados.area) : null;
   // máquinas de corte: extensão até 22:00 (exceção) e datas avulsas ('extensao' | 'folga')
   if (dados.area === 'caldeiraria') {
     dados.extensao = !!m.extensao;

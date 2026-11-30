@@ -15,6 +15,7 @@ import { hoje, addDias, fds, difDias } from '../nucleo/fmt.js';
 import { statusOp } from './producao.js';
 import * as Projeto from './projeto.js';
 import { horasPorMaquina, maquinaDoSetor } from './carga.js';
+import * as Cal from './calendario.js';
 
 export const DIAS_SEM_PROGRAMACAO = 2;
 export const DIAS_OP_VENCENDO = 2;
@@ -224,7 +225,6 @@ export function maquinasDaOperacao(op, maquinas, mapa) {
 /* ------------------------------------------------ calendário das máquinas */
 // Por enquanto o mesmo para todas: seg a sex 06:00–23:00, sáb 07:00–14:00,
 // domingo parado. O tempo é contado em minutos (data e hora locais, sem fuso).
-export const CALENDARIO = { 1: [360, 1380], 2: [360, 1380], 3: [360, 1380], 4: [360, 1380], 5: [360, 1380], 6: [420, 840] };
 function minutosDe(dt) {   // 'AAAA-MM-DDTHH:MM' (ou só a data) → minutos
   const m = String(dt || '').match(/^(\d{4})-(\d{2})-(\d{2})(?:T(\d{2}):(\d{2}))?/);
   if (!m) return null;
@@ -234,32 +234,27 @@ export function dataHoraDe(min) {
   const d = new Date(min * 60000), p = function (n) { return String(n).padStart(2, '0'); };
   return d.getUTCFullYear() + '-' + p(d.getUTCMonth() + 1) + '-' + p(d.getUTCDate()) + 'T' + p(d.getUTCHours()) + ':' + p(d.getUTCMinutes());
 }
-// Máquinas de corte da caldeiraria: seg a sex 07:00–17:00; extensão até 22:00
-// (exceção) ligada na máquina ou numa data avulsa (m.extras[data] = 'extensao'
-// | 'folga').
-export const CAL_CORTES = { 1: [420, 1020], 2: [420, 1020], 3: [420, 1020], 4: [420, 1020], 5: [420, 1020] };
-export const FIM_EXTENSAO = 1320;
+// Turnos de cada máquina: o calendário (Datas e horas) da área ou o próprio da máquina.
+// janelaMaquina: do 1º ao último minuto do dia (régua do mapa); sem expediente: null.
 function dataDoDia(dia) { return dataHoraDe(dia * 1440).slice(0, 10); }
-// Janela de trabalho [início, fim] em minutos do dia (ou null = sem turno).
-export function janelaMaquina(m, data) {
-  const dow = new Date(data + 'T12:00:00Z').getUTCDay();
-  if (!m || m.area !== 'caldeiraria') return CALENDARIO[dow] || null;
-  const ex = (m.extras || {})[data];
-  if (ex === 'folga') return null;
-  const base = CAL_CORTES[dow];
-  if (ex === 'extensao') return [base ? base[0] : 420, FIM_EXTENSAO];
-  if (!base) return null;
-  return m.extensao ? [base[0], FIM_EXTENSAO] : base;
-}
-function janela(dia, m) { return janelaMaquina(m, dataDoDia(dia)); }
+export function janelaMaquina(m, data) { return Cal.envelope(m, data); }
+function trechos(dia, m) { return Cal.intervalos(m, dataDoDia(dia)); }
 // O primeiro minuto de trabalho a partir de t.
 function proximoMinuto(t, maq) {
-  for (let k = 0; k < 21; k++) {
-    const dia = Math.floor(t / 1440), m = t - dia * 1440, w = janela(dia, maq);
-    if (w && m < w[0]) return dia * 1440 + w[0];
-    if (w && m < w[1]) return t;
+  for (let k = 0; k < 45; k++) {
+    const dia = Math.floor(t / 1440), m = t - dia * 1440, tr = trechos(dia, maq);
+    for (let i = 0; i < tr.length; i++) {
+      if (m < tr[i][0]) return dia * 1440 + tr[i][0];
+      if (m < tr[i][1]) return t;
+    }
     t = (dia + 1) * 1440;
   }
+  return t;
+}
+// Fim do trecho de trabalho em que t está (t já é um minuto de trabalho)
+function fimDoTrecho(t, maq) {
+  const dia = Math.floor(t / 1440), m = t - dia * 1440, tr = trechos(dia, maq);
+  for (let i = 0; i < tr.length; i++) if (m >= tr[i][0] && m < tr[i][1]) return dia * 1440 + tr[i][1];
   return t;
 }
 // Soma minutos de trabalho a t; devolve o fim e os minutos usados em cada dia.
@@ -274,8 +269,8 @@ function somarMinutos(t, minutos, maq, bloqueios) {
   t = proximoLivre(t, maq, bl);
   let resta = minutos;
   for (let guarda = 0; resta > 0 && guarda < 5000; guarda++) {
-    const dia = Math.floor(t / 1440), w = janela(dia, maq);
-    let ate = dia * 1440 + w[1];
+    const dia = Math.floor(t / 1440);
+    let ate = fimDoTrecho(t, maq);
     bl.forEach(function (b) { if (b[0] > t && b[0] < ate) ate = b[0]; });
     const usa = Math.min(resta, ate - t);
     if (usa > 0) {
@@ -303,8 +298,7 @@ export function horasTrabalhadas(maq, deDt, ateDt, bloqueios) {
   for (let k = 0; k < 400 && t < fim; k++) {
     t = proximoLivre(t, maq, bl);
     if (t >= fim) break;
-    const dia = Math.floor(t / 1440), w = janela(dia, maq);
-    let ate = Math.min(dia * 1440 + w[1], fim);
+    let ate = Math.min(fimDoTrecho(t, maq), fim);
     bl.forEach(function (b) { if (b[0] > t && b[0] < ate) ate = b[0]; });
     soma += Math.max(0, ate - t);
     t = ate;

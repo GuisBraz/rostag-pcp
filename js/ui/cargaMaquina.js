@@ -15,6 +15,9 @@ import { estado, buscarProjeto, opVisivel, nomeDaOp } from '../estado.js';
 import { esc, br, hoje, addDias, fds, difDias, numeroBr, compararNatural } from '../nucleo/fmt.js';
 import { T } from '../i18n/index.js';
 import * as Prog from '../dominio/programacao.js';
+import * as Producao from '../dominio/producao.js';
+import * as Ops from '../dados/ops.js';
+import * as Cal from '../dominio/calendario.js';
 import * as Auth from '../dados/auth.js';
 import * as DadosProg from '../dados/programacao.js';
 import { $, registrarAcoes } from './dom.js';
@@ -207,8 +210,8 @@ function pgmsAguardando(m) {
     .sort(function (a, b) { return compararNatural(a.commessa, b.commessa) || compararNatural(a.numero, b.numero); });
 }
 function textoTurno(m) {
-  if (!m || areaMaquina(m) !== 'caldeiraria') return T('cm.calendario');
-  return T('cm.turnoCorte') + (m.extensao ? ' · ' + T('cm.extLigada') : '');
+  const dias = [0, 1, 2, 3, 4, 5, 6].map(function (d) { return T('cal.dia' + d).toLowerCase(); });
+  return (Cal.resumo(m, dias) || T('cal.fechado')) + (m && areaMaquina(m) === 'caldeiraria' && m.extensao ? ' · ' + T('cm.extLigada') : '');
 }
 function nomeOperacao(it) {
   if (it.op && it.op.ehPgm) {
@@ -361,8 +364,15 @@ function cartaoAbaixo(col, y) {
   const cards = Array.prototype.slice.call(col.querySelectorAll('.cmk-card:not(.cmk-arrastando)'));
   return cards.find(function (c) { const r = c.getBoundingClientRect(); return y < r.top + r.height / 2; }) || null;
 }
+// arrastando perto da borda de cima/baixo da tela: a página rola sozinha
+function rolarPerto(y) {
+  const borda = 70, h = window.innerHeight;
+  if (y < borda) window.scrollBy(0, -Math.ceil((borda - y) / 3));
+  else if (y > h - borda) window.scrollBy(0, Math.ceil((y - (h - borda)) / 3));
+}
 document.addEventListener('dragover', function (e) {
   if (!arrastando) return;
+  rolarPerto(e.clientY);
   const col = e.target && e.target.closest && e.target.closest('.cmk-col');
   if (!col) return;
   const destino = col.dataset.drop;
@@ -428,14 +438,20 @@ function gravarFila(m, nova, itemNovo, texto) {
   DadosProg.salvarFilas(ms.filter(function (x) { return ids.indexOf(x.id) >= 0; }).map(function (x) { return { id: x.id, fila: x.fila }; }))
     .then(function () { if (texto) toast(texto); avisarOcupadas(o ? o.numero : '', enc.avisos); }).catch(function (e) { avisoErro(e); });
 }
-// ✔ finaliza só esta operação nesta máquina (a OP segue; a baixa real é do CQ)
+// Recurso Controle de Qualidade: finalizar a operação nele é a baixa final da OP
+function ehRecursoCq(m) { return !!(m && m.recurso && /QUALIDADE|INSPE/.test(String((m.nome || '') + ' ' + (m.tipo || '')).toUpperCase())); }
+// ✔ finaliza só esta operação nesta máquina. No recurso Controle de Qualidade (ou na
+// última operação de uma OP sem CQ no roteiro) é a baixa final: a OP fica concluída.
 function finalizarOperacao(m, chave) {
   const fila = (m.fila || []).map(function (f) { return Object.assign({}, f); }), i = idx(fila, chave);
   if (i < 0) { redesenhar(); return; }
   const o = opsPorId()[fila[i].opId];
+  const n = fila[i].n == null ? null : Number(fila[i].n), ops = o ? Prog.operacoesDaOp(o) : [];
+  const final = !!o && !o.ehPgm && Producao.statusOp(o) === 'aberta' && (ehRecursoCq(m) || n == null || n >= ops.length - 1);
   fila[i].feita = agoraLocal();
   fila[i].congelada = null; fila[i].reprogramar = null;
   DadosProg.salvarFila(m.id, Prog.enxugarFila(fila, opsPorId(), addDias(hoje(), -30))).then(function () {
+    if (final) return Ops.aprovar(o.id).then(function () { toast(T('cm.opConcluida', opCurta(o.numero))); });
     toast(T('cm.opFinalizada', o ? opCurta(o.numero) : '', m.nome), { acao: { label: T('btn.desfazer'), fn: function () {
       const atual = maquina(m.id); if (!atual) return;
       const f2 = (atual.fila || []).map(function (f) { return Object.assign({}, f); }), k = idx(f2, chave);

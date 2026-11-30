@@ -80,7 +80,7 @@ export function maquinaDoSetor(setor, maquinas, mapa) {
     const id = mapa[k];
     return id && (maquinas || []).some(function (m) { return m.id === id; }) ? id : null;
   }
-  const m = (maquinas || []).find(function (x) { return chaveSetor(x.nome) === k; })
+  const m = (maquinas || []).find(function (x) { return chaveSetor(x.nome) === k || (x.recurso && chaveSetor(x.tipo) === k); })
     || (maquinas || []).find(function (x) { const n = chaveSetor(x.nome); return n.length >= 4 && (k.indexOf(n) >= 0 || n.indexOf(k) >= 0); });
   return m ? m.id : null;
 }
@@ -109,13 +109,15 @@ export function horasPorMaquina(o, maquinas, mapa) {
 // Carga máquina: por máquina, horas por semana x capacidade (horasDia × 5).
 // agendas (opcional): { maquinaId: itens de Programacao.agendar } — OP na
 // fila de uma máquina conta pelas datas da fila, não pela janela do projeto.
-export function cargaMaquinas(ops, projetos, maquinas, sems, h, mapaSetores, agendas) {
+// capacidadeDe (opcional): (máquina, semana) → horas de turno na semana (Datas e horas)
+export function cargaMaquinas(ops, projetos, maquinas, sems, h, mapaSetores, agendas, capacidadeDe) {
   const porId = {};
   (projetos || []).forEach(function (p) { porId[p.id] = p; });
   const linhas = {};
   (maquinas || []).forEach(function (m) {
+    const caps = sems.map(function (s) { return capacidadeDe ? capacidadeDe(m, s) : (Number(m.horasDia) || 0) * DIAS_UTEIS_SEMANA; });
     linhas[m.id] = { maquina: m, porSemana: sems.map(function () { return 0; }), depois: 0,
-      capacidade: (Number(m.horasDia) || 0) * DIAS_UTEIS_SEMANA, ops: 0, horas: 0 };
+      capacidade: caps[0], capSemanas: caps, ops: 0, horas: 0 };
   });
   const resumo = { semMaquina: 0, semHoras: 0, semJanela: 0, horasSemJanela: 0, setoresSemMaquina: [] };
   const setoresVistos = {};

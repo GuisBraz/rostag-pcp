@@ -396,6 +396,9 @@ service cloud.firestore {
               && k.hasOnly(['encerradaEm', 'encerradaPorUid', 'encerradaPorNome', 'baixadas', 'baixadasEm', 'baixadasPorUid'])
               && d.encerradaEm is string && d.encerradaPorUid == request.auth.uid
               && (!('baixadas' in k) || (d.baixadas is int && d.baixadas >= 1 && d.baixadasPorUid == request.auth.uid)))
+            // baixa final do programador de usinagem (recurso Controle de Qualidade / última operação)
+            || (usi && r.status == 'aberta' && k.hasOnly(['status', 'finalizadoPorUid', 'finalizadoPorNome', 'finalizadoEm'])
+              && d.status == 'aprovada' && d.finalizadoPorUid == request.auth.uid && d.finalizadoEm is string)
             // baixa parcial do programador: só aumenta e não passa da quantidade da OP
             || ((usi || cald) && r.status in ['aprovada', 'desvio'] && !('encerradaEm' in r)
               && k.hasOnly(['baixadas', 'baixadasEm', 'baixadasPorUid'])
@@ -518,7 +521,9 @@ service cloud.firestore {
         allow create, update: if areaMaqOk(request.resource.data.get('area', 'usinagem'))
           && (resource == null || areaMaqOk(resource.data.get('area', 'usinagem')))
           && request.resource.data.get('area', 'usinagem') in ['usinagem', 'caldeiraria']
-          && request.resource.data.keys().hasOnly(['nome', 'horasDia', 'ativa', 'tipo', 'area', 'extensao', 'extras', 'criadoEm', 'atualizadoEm', 'fila'])
+          && request.resource.data.keys().hasOnly(['nome', 'horasDia', 'ativa', 'tipo', 'area', 'extensao', 'extras', 'criadoEm', 'atualizadoEm', 'fila', 'recurso', 'calendario'])
+          && request.resource.data.get('recurso', false) is bool
+          && (request.resource.data.get('calendario', null) == null || request.resource.data.calendario is map)
           && request.resource.data.get('extensao', false) is bool
           && request.resource.data.get('extras', {}) is map && request.resource.data.get('extras', {}).size() <= 120
           && request.resource.data.get('tipo', '') is string && request.resource.data.get('tipo', '').size() <= 40
@@ -695,6 +700,13 @@ service cloud.firestore {
           && request.resource.data.dias is list && request.resource.data.dias.size() == 7
           && request.resource.data.extras is map && request.resource.data.extras.size() <= 120
           && request.resource.data.atualizadoPorUid == request.auth.uid;
+        // Datas e horas (turnos, semana, exceções): cada programador mexe na área dele; a Gerência nas duas
+        allow create, update: if doc == 'calendario'
+          && request.resource.data.keys().hasOnly(['usinagem', 'caldeiraria', 'atualizadoEm', 'atualizadoPorUid'])
+          && request.resource.data.atualizadoPorUid == request.auth.uid
+          && (souGerenteDe(equipeId)
+            || (souPapel(equipeId, 'prog_usinagem') && request.resource.data.get('caldeiraria', null) == (resource == null ? null : resource.data.get('caldeiraria', null)))
+            || (souPapel(equipeId, 'prog_caldeiraria') && request.resource.data.get('usinagem', null) == (resource == null ? null : resource.data.get('usinagem', null))));
         // setor do PDF da OP → máquina (carga máquina): programador de usinagem e gerente
         allow create, update: if doc == 'setores'
           && (souPapel(equipeId, 'prog_usinagem') || souPapel(equipeId, 'prog_caldeiraria') || souGerenteDe(equipeId))

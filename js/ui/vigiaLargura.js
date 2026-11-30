@@ -5,7 +5,7 @@
    No site publicado não faz nada.
 --------------------------------------------------------------------------- */
 const LOCAL = typeof location !== 'undefined' && /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
-const PERMITIDO = '#tab-carga, #tab-fabrica, .cm-tl, .cm-maqs, .carga-grade-wrap, #modal-cm-dia, .settings-tabs';
+const PERMITIDO = '#tab-carga, #tab-fabrica, .cm-tl, .cm-maqs, .carga-grade-wrap, #modal-cm-dia, .settings-tabs, .cp-wrap';
 const avisados = new Set();
 
 function nome(el) {

@@ -357,6 +357,40 @@ aprovada; peça morta sai do total (a OP de retrabalho que nasce dela entra).
 - Cartão vermelho: sem horas (até o programador informar) ou passou do fim
   previsto sem ser finalizado — este também gera aviso no sino, um por dia.
 
+## 4.1.12 Datas e horas, máquinas e recursos, carga semanal
+
+- Datas e horas (Carga Máquina → Máquinas e setores): turnos com nome, início,
+  fim e intervalo opcional (padrão "Indefinido" = não desconta); grade dos
+  turnos por dia da semana (domingo incluído); exceções por data (sem
+  expediente, outros turnos/dia extra, hora extra até). Um calendário da
+  usinagem (programador de usinagem) e outro dos cortes (programadora de
+  caldeiraria); a máquina pode usar calendário próprio. Turno que vira a noite
+  continua no dia seguinte. A programação, o Gantt e a capacidade seguem isso.
+- Máquinas em cartões (nome, tipo, quantas na fila), agrupadas pelo tipo, com
+  "+ Nova máquina", editar (janela) e remover (as operações da fila voltam para
+  "Aguardando"; as já finalizadas passam para outra do mesmo tipo).
+- Recursos (pessoas): Ajustagem (Ajustador) e Controle de Qualidade (Inspetor
+  de qualidade), em fila como uma máquina; o setor do PDF liga pelo nome/quem faz.
+- Baixa final da OP de usinagem: o programador finaliza o cartão no recurso
+  Controle de Qualidade (ou a última operação da OP sem CQ no roteiro). O
+  usuário do CQ deixa de aprovar OP de usinagem e fica com a RNC.
+- Plasma e Oxicorte só aparecem para a programadora de caldeiraria (e Gerência).
+- Carga semanal em gráfico: % por semana (clique escolhe) e as máquinas da
+  semana escolhida; a tabela fica em "Ver tabela".
+- Carga Máquina: uma barra de rolagem só (as colunas crescem), o Gantt fica
+  preso no topo e a página rola sozinha ao arrastar perto da borda.
+
+## 4.1.13 Cronograma de planejamento
+
+- A Linha do tempo virou o Cronograma de planejamento (todos os cargos), como o
+  quadro do mural: tabela (item, commessa, cliente, descrição, peso, status,
+  matéria-prima — por enquanto vazia —, início/término/progresso de
+  Caldeiraria, Usinagem e Pintura, Montagem quando houver, previsão de
+  embarque) e o Gantt por dia, uma cor por processo e o embarque em preto.
+- Período: 4 semanas ou até a semana da última entrega. Barra lateral só aqui
+  (colunas da esquerda fixas). Só visualização; clicar abre o projeto.
+- Imprimir A1 deitado (841 × 594 mm): só o cronograma, reduzido para caber.
+
 ## 4.1.11 Visual (estilo do Rostag Systems)
 
 - Fundo branco gelo liso, azul royal e celeste (tema escuro azul-marinho),

@@ -18,6 +18,7 @@ import * as Ops from './dados/ops.js';
 import * as DadosRncs from './dados/rncs.js';
 import * as DadosChecklist from './dados/checklist.js';
 import './ui/vigiaLargura.js';
+import * as Calendario from './dominio/calendario.js';
 import * as BomResumo from './ui/bomResumo.js';
 import * as UiContratos from './ui/contratos.js';
 import * as Despertador from './ui/despertador.js';
@@ -159,7 +160,8 @@ function escutarEquipe() {
   if (papelCarregado === 'prog_caldeiraria' || Papeis.ehGerente(papelCarregado)) DadosProg.escutarRecursos(function (c) { estado.recursosCald = c; redesenhar(); });
   else DadosProg.pararRecursos();
   if (Papeis.veCarga(papelCarregado)) {
-    DadosCarga.escutar(function (m) { estado.maquinas = m; redesenhar(); }, function (c) { estado.cfgFabrica = c; redesenhar(); }, function (s) { estado.setores = s; redesenhar(); });
+    DadosCarga.escutar(function (m) { estado.maquinas = m; redesenhar(); }, function (c) { estado.cfgFabrica = c; redesenhar(); }, function (s) { estado.setores = s; redesenhar(); },
+      function (cal) { Calendario.definir(cal); redesenhar(); });
   } else {
     DadosCarga.pararEscuta();
   }
