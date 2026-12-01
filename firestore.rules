@@ -318,7 +318,7 @@ service cloud.firestore {
             && (d.get('obs', '') is string && d.get('obs', '').size() <= 300)
             && (d.get('marcas', {}) is map && d.get('marcas', {}).size() <= 8)
             && (d.get('operacoes', []) is list && d.get('operacoes', []).size() <= 60)
-            && (d.get('origem', 'planilha') in ['planilha', 'pdf', 'manual']);
+            && (d.get('origem', 'planilha') in ['planilha', 'pdf', 'manual', 'protheus']);
         }
         function souTecnicoDoProjeto(p) {
           return souTecnicoDe(equipeId) && p.get('responsavelUid', null) == request.auth.uid;

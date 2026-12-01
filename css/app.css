@@ -1336,6 +1336,11 @@ span.tar-check { border: 1.5px solid var(--line); border-radius: 4px; cursor: de
 .cm-tab th { padding: 9px 7px; }
 .cm-tab td { padding: 6px 7px; }
 .cm-tab td.cm-txt { white-space: normal; min-width: 90px; line-height: 1.3; }
+.pth-situacao { font-size: 12px; color: var(--ink-dim); background: var(--bg-panel-alt); border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; margin: 0 0 10px; }
+.pth-situacao[hidden] { display: none; }
+.pth-situacao.pth-erro { color: var(--rust); border-color: var(--rust); background: var(--rust-bg); }
+.pth-situacao span[title] { text-decoration: underline dotted; cursor: help; }
+.cm-tab td.cm-espec { max-width: 220px; font-size: 11.5px; color: var(--ink-dim); }
 .cm-dt.cm-dtm { width: 122px; padding: 4px 5px; font-size: 12px; letter-spacing: 0; }
 .cm-horas { width: 62px; padding: 4px 5px; }
 .cm-fim-cel { gap: 4px; }
@@ -1726,6 +1731,7 @@ button.gt-linha:hover { background: var(--bg-panel-alt); }
 .cmk-com { color: var(--terracotta); font-size: 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cmk-op { font-size: 11.5px; }
 .cmk-desc { margin-top: 2px; color: var(--ink-dim); display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.cmk-espec { margin-top: 2px; font-size: 11px; color: var(--ink-faint); display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .cmk-sinal { margin-top: 4px; font-size: 10.5px; color: var(--ink-faint); display: flex; flex-wrap: wrap; gap: 4px 8px; }
 .cmk-alerta { color: var(--rust); font-weight: 700; }
 .cmk-vermelho { background: var(--rust-bg); border-color: var(--rust); }
