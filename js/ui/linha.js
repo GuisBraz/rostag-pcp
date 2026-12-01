@@ -143,7 +143,7 @@ function janelas(k, x) {
 function podeEditar(pid) {
   const p = buscarProjeto(pid);
   if (!p || !Projeto.aberto(p)) return false;
-  return Auth.souGerente() || (Auth.papel() === 'gp' && p.gpUid === Auth.uid());
+  return Auth.souGerente() || (Auth.papel() === 'gp' && Auth.ehMeu(p.gpUid));
 }
 // Célula de data: clicável para quem pode editar (não abre o projeto)
 function celEd(pid, campo, html, pode) {

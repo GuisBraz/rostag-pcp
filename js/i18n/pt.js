@@ -429,7 +429,7 @@ export default {
   'x.pularConteudo':'Pular para o conteúdo',
 
   /* ---------------- sistema integrado: cargos, cronograma macro, fábrica ---------------- */
-  'papel.gerente_pcp':'Gerente de PCP', 'papel.gp':'Gerente de projetos (GP)', 'papel.tecnico':'Técnico de processo',
+  'adm.verComo':'Ver como', 'adm.verComoDica':'Administrador: escolha o cargo para ver as telas (com os projetos de todos)', 'papel.gerente_pcp':'Gerente de PCP', 'papel.gp':'Gerente de projetos (GP)', 'papel.tecnico':'Técnico de processo',
   'papel.prog_usinagem':'Programador de usinagem', 'papel.prog_caldeiraria':'Programador de caldeiraria', 'papel.cq':'Controle de qualidade',
   'cfg.papelDe':'Cargo de {0}', 'cfg.convitePapel':'Cargo de quem vai entrar', 'cfg.equipeConvidar':'+ Gerar convite',
   'cfg.papeisMigrados':'Cargos atualizados para o novo modelo ({0} pessoa(s)).',

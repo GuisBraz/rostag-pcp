@@ -140,6 +140,29 @@ export async function iniciarServidor(opcoes) {
   const banco = new Banco(emMemoria ? ':memory:' : path.join(opcoes.dados, 'pcp.db'));
   const motor = new Motor(banco, { log });
   const contas = new Contas(banco, motor, { log });
+
+  // Administradores: e-mails em <dados>/administradores.json ({"emails": [...]}),
+  // fora do Git. O administrador passa em todas as regras (vê e muda tudo) e,
+  // no site, escolhe com que cargo quer ver as telas. O arquivo é relido
+  // sozinho quando muda.
+  const arqAdmins = emMemoria ? null : path.join(opcoes.dados, 'administradores.json');
+  let admins = new Set();
+  function lerAdmins() {
+    const lista = Array.isArray(opcoes.administradores) ? opcoes.administradores : (function () {
+      try { const j = JSON.parse(fs.readFileSync(arqAdmins, 'utf8')); return Array.isArray(j.emails) ? j.emails : []; } catch (e) { return []; }
+    })();
+    admins = new Set(lista.map(function (x) { return String(x).trim().toLowerCase(); }).filter(Boolean));
+  }
+  lerAdmins();
+  if (arqAdmins && !Array.isArray(opcoes.administradores)) {
+    fs.watchFile(arqAdmins, { interval: 5000, persistent: false }, function () { lerAdmins(); log('acesso', 'lista de administradores relida (' + admins.size + ')'); });
+  }
+  function ehAdmin(conta) { return !!(conta && conta.email && admins.has(String(conta.email).toLowerCase())); }
+  function publico(conta) {
+    const u = contas.usuarioPublico(conta);
+    if (u && ehAdmin(conta)) u.pcpAdmin = true;
+    return u;
+  }
   const iniciadoEm = new Date().toISOString();
   const versaoApp = (function () {
     try {
@@ -188,7 +211,9 @@ export async function iniciarServidor(opcoes) {
       if (req.headers['x-teste-admin'] === '1') return { admin: true, uid: null };
       if (typeof req.headers['x-teste-uid'] === 'string') return { uid: req.headers['x-teste-uid'] || null, sessao: 'teste:' + req.headers['x-teste-uid'] };
     }
-    return contas.identificar(lerCookie(req, COOKIE));
+    const ident = contas.identificar(lerCookie(req, COOKIE));
+    if (ehAdmin(ident.conta)) ident.admin = true;   // passa em todas as regras (continua com o próprio uid)
+    return ident;
   }
 
   // conexões ao vivo por máquina (uma por aba aberta): limite contra abuso
@@ -240,9 +265,10 @@ export async function iniciarServidor(opcoes) {
       case 'ouvir': motor.ouvir(corpo.cliente, ident, corpo.alvo, corpo); json(res, 200, { ok: true }); return;
       case 'parar': motor.parar(corpo.cliente, corpo.alvo); json(res, 200, { ok: true }); return;
       /* ------------------------------------------------ contas */
-      case 'auth/eu': json(res, 200, { usuario: ident.conta ? contas.usuarioPublico(ident.conta) : null }); return;
+      case 'auth/eu': json(res, 200, { usuario: ident.conta ? publico(ident.conta) : null }); return;
       case 'auth/entrar': {
         const r = await contas.entrar(corpo, ip);
+        if (admins.has(String(r.usuario.email || '').toLowerCase())) r.usuario.pcpAdmin = true;
         log('acesso', 'entrou ' + r.usuario.uid + ' (' + ip + ')');
         json(res, 200, { usuario: r.usuario }, { 'Set-Cookie': cookieSessao(r.token) });
         return;

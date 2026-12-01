@@ -20,7 +20,7 @@ import { avisoErro } from './app.js';
 let aberto = null;     // projetoId
 let lidos = [];        // [{ arquivo, r, aviso, bloqueio }]
 
-function podeMexer(p) { return !!p && (Auth.souGerente() || p.responsavelUid === Auth.uid()); }
+function podeMexer(p) { return !!p && (Auth.souGerente() || Auth.ehMeu(p.responsavelUid)); }
 export function pgmsDoProjeto(pid) { return (estado.pgms || []).filter(function (x) { return x.projetoId === pid; }); }
 function naFila() {
   const s = new Set();

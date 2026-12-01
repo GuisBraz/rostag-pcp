@@ -18,6 +18,7 @@ function consulta() {
   const papel = Auth.papel();
   if (papel === 'gerente_pcp' || papel === 'cq') return colOps();
   const area = Auth.areaProgramador();
+  if (Auth.souAdmin() && !area) return colOps();   // administrador: as OPs de todos
   if (area) return colOps().where('area', '==', area);
   if (papel === 'gp') return colOps().where('gpUid', '==', Auth.uid());
   return colOps().where('tecnicoUid', '==', Auth.uid());

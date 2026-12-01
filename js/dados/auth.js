@@ -212,8 +212,27 @@ export function podeEntrar() { return logado() && membro(); }
 function equipeMigrada() { return !!(equipeAtual && equipeAtual.papeisMigrados); }
 export function souCoordenador() { return !!(equipeAtual && usuario && !equipeMigrada() && equipeAtual.coordenadorUid === usuario.uid); }
 export function coordenadorUidAtual() { return equipeAtual && !equipeMigrada() ? equipeAtual.coordenadorUid : null; }
+// Administrador (só no servidor da empresa): passa em todas as regras e escolhe
+// com que cargo vê as telas ("Ver como"), com todos os projetos de todos.
+export function souAdmin() { return !!(usuario && usuario.pcpAdmin); }
+const CHAVE_VER_COMO = 'rostag_pcp_ver_como';
+function verComo() {
+  if (!souAdmin()) return null;
+  try { const v = localStorage.getItem(CHAVE_VER_COMO); return Papeis.PAPEIS.indexOf(v) >= 0 ? v : null; } catch (e) { return null; }
+}
+// Troca o cargo do administrador: recarrega a página (as consultas dependem do cargo).
+export function definirVerComo(p) {
+  if (!souAdmin() || Papeis.PAPEIS.indexOf(p) < 0) return;
+  try { localStorage.setItem(CHAVE_VER_COMO, p); } catch (e) { /* sem armazenamento */ }
+  location.reload();
+}
+// "É meu?" (GP do projeto, técnico responsável...): para o administrador, tudo é.
+export function ehMeu(uidDono) { return souAdmin() || (!!uidDono && !!usuario && uidDono === usuario.uid); }
 // Papel efetivo: criador da equipe antiga = Gerente de PCP; "planejador" = Técnico.
-export function papel() { return membro() ? Papeis.papelEfetivo(meuMembro.papel, souCoordenador()) : null; }
+export function papel() {
+  if (!membro()) return null;
+  return verComo() || Papeis.papelEfetivo(meuMembro.papel, souCoordenador());
+}
 export function souGerente() { return Papeis.ehGerente(papel()); }
 // Gerente de PCP e GP criam e editam projetos (o GP só os dele).
 export function souGPouCoordenador() { return Papeis.gereProjetos(papel()); }

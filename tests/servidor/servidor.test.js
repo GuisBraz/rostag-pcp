@@ -10,7 +10,7 @@ const fb = globalThis.firebase;
 let srv, base;
 
 before(async () => {
-  srv = await iniciarServidor({ porta: 0, host: '127.0.0.1', dados: ':memory:', teste: true, silencioso: true });
+  srv = await iniciarServidor({ porta: 0, host: '127.0.0.1', dados: ':memory:', teste: true, silencioso: true, administradores: ['Chefe@Teste.local'] });
   base = 'http://127.0.0.1:' + srv.porta;
   fb.__configurar({ base });
 });
@@ -140,6 +140,22 @@ describe('contas', () => {
     await post('auth/sair', {}, { Cookie: cookie });
     const depois = await post('auth/eu', {}, { Cookie: cookie });
     assert.equal(depois.corpo.usuario, null);
+  });
+  test('administrador: marcado no login, lê e grava o que for; os outros não', async () => {
+    await admin().doc('equipes/eqX/projetos/pX').set({ commessa: 'X', gpUid: 'outro' });
+    const c = await post('auth/cadastrar', { email: 'chefe@teste.local', senha: 'senha-de-teste-1', nome: 'Chefe' });
+    const ck = c.cookie.split(';')[0];
+    assert.equal((await post('auth/eu', {}, { Cookie: ck })).corpo.usuario.pcpAdmin, true);
+    const e = await post('auth/entrar', { email: 'chefe@teste.local', senha: 'senha-de-teste-1' });
+    assert.equal(e.corpo.usuario.pcpAdmin, true);
+    // equipe da qual nem é membro: lê e grava
+    assert.equal((await post('ler', { caminho: 'equipes/eqX/projetos/pX' }, { Cookie: ck })).status, 200);
+    assert.equal((await post('gravar', { escritas: [{ tipo: 'merge', caminho: 'equipes/eqX/projetos/pX', dados: { commessa: 'Y' } }] }, { Cookie: ck })).status, 200);
+    // pessoa comum: sem a marca e sem acesso
+    const p = await post('auth/cadastrar', { email: 'comum@teste.local', senha: 'senha-de-teste-1' });
+    const cp = p.cookie.split(';')[0];
+    assert.equal((await post('auth/eu', {}, { Cookie: cp })).corpo.usuario.pcpAdmin, undefined);
+    assert.equal((await post('ler', { caminho: 'equipes/eqX/projetos/pX' }, { Cookie: cp })).status, 403);
   });
   test('e-mail repetido, e-mail inválido e senha curta', async () => {
     await post('auth/cadastrar', { email: 'dup@teste.local', senha: 'senha-de-teste-1' });

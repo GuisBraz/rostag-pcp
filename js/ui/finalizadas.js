@@ -32,8 +32,8 @@ function podeDestinar(projetoId) {
   if (Auth.souGerente()) return true;
   const p = buscarProjeto(projetoId);
   if (!p) return false;
-  const papel = Auth.papel(), uid = Auth.uid();
-  return (papel === 'gp' && p.gpUid === uid) || (papel === 'tecnico' && p.responsavelUid === uid);
+  const papel = Auth.papel();
+  return (papel === 'gp' && Auth.ehMeu(p.gpUid)) || (papel === 'tecnico' && Auth.ehMeu(p.responsavelUid));
 }
 
 export function renderFinalizadas() {

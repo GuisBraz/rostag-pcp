@@ -24,7 +24,7 @@ function apagarRefs(refs) {
 function porProjeto(colecao, pid) {
   // OPs e RNCs: o GP só lê as dele, então a consulta leva o mesmo filtro da regra
   let q = equipe().collection(colecao).where('projetoId', '==', pid);
-  if ((colecao === 'ops' || colecao === 'rncs') && !Auth.souGerente()) q = q.where('gpUid', '==', Auth.uid());
+  if ((colecao === 'ops' || colecao === 'rncs') && !Auth.souGerente() && !Auth.souAdmin()) q = q.where('gpUid', '==', Auth.uid());
   return q.get().then(function (qs) { return qs.docs.map(function (d) { return d.ref; }); })
     .catch(function (e) { console.warn(colecao + ' não listado:', e && e.code); return []; });
 }

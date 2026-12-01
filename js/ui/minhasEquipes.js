@@ -51,6 +51,15 @@ export function atualizarSemEquipe() {
   document.body.classList.toggle('sem-equipe', semEquipe);
   $('btn-entrar-equipe').hidden = !semEquipe;
   if (semEquipe) $('sem-equipe-ola').textContent = T('ger.ola', (Auth.nomeExibicao() || '').split(/\s+/)[0] || '');
+  // administrador: escolhe com que cargo vê as telas (com os projetos de todos)
+  const adm = Auth.souAdmin() && Auth.membro();
+  $('admin-ver-como-box').hidden = !adm;
+  if (adm) {
+    const atual = Auth.papel();
+    $('admin-ver-como').innerHTML = Papeis.PAPEIS.map(function (p) {
+      return '<option value="' + p + '"' + (p === atual ? ' selected' : '') + '>' + esc(T('papel.' + p)) + '</option>';
+    }).join('');
+  }
 }
 
 /* ----------------------------------------------------------- janela */
@@ -145,6 +154,7 @@ export function atualizarSeletorEquipe() {
 }
 
 registrarAcoes({
+  adminVerComo: function (valor) { Auth.definirVerComo(valor); },
   abrirJanelaEquipe: function (a) { abrirJanelaEquipe(a === 'criar' ? 'criar' : 'entrar'); },
   equipeAba: mudarAba,
   equipeConfirmar: confirmar,

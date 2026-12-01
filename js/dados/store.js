@@ -25,7 +25,7 @@ function colProjetos() {
 // filtro da regra, senão o Firestore nega a consulta inteira.
 //  gerente, programadores e CQ → todos · GP → onde é o GP · técnico → onde é o responsável
 function consulta() {
-  if (Auth.souGerente() || Auth.areaProgramador() || Auth.souCQ()) return colProjetos();
+  if (Auth.souAdmin() || Auth.souGerente() || Auth.areaProgramador() || Auth.souCQ()) return colProjetos();
   if (Auth.papel() === 'gp') return colProjetos().where('gpUid', '==', Auth.uid());
   return colProjetos().where('responsavelUid', '==', Auth.uid());
 }
