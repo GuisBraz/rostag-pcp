@@ -101,7 +101,7 @@ function linhaProjeto(p, comFinalizar, sub) {
   // a descrição vai numa linha pequena embaixo do número (sem coluna própria)
   const desc = '<div class="lp-desc" title="' + esc(p.descricao) + '">' + esc(p.descricao || '') + '</div>';
   return '<tr class="linha-projeto' + (sub ? ' linha-om' : '') + '" data-acao="abrirProjeto" data-arg="' + esc(p.id) + '" tabindex="0" role="button" aria-label="' + esc(nomeProjeto(p) + ' — ' + p.descricao) + '">' +
-    '<td class="col-commessa">' + com + desc + '</td>' +
+    '<td class="col-commessa">' + com + (p.origem === 'protheus' && !p.gpUid ? ' <span class="tag-protheus" title="' + esc(T('pth.projetoAuto')) + '">Protheus</span>' : '') + desc + '</td>' +
     '<td class="col-cliente">' + esc(p.cliente) + '</td>' +
     '<td class="nowrap">' + br(p.entrega) + '</td>' + celulaFase(and) +
     '<td><span class="pill pill-' + st + '">' + esc(STATUS_LABEL(st)) + '</span></td>' +
