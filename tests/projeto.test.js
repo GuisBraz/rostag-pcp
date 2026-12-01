@@ -151,7 +151,9 @@ test('migrar checklist: mantém o que já foi feito e não mexe em PCP concluíd
   assert.deepEqual(p.checklist.map((i) => i.t), nomes);
   assert.deepEqual([p.checklist[0].done, p.checklist[0].obs], [true, 'ok']);
   assert.equal(p.checklist[2].done, false);
-  assert.equal(p.checklist.reduce((a, i) => a + i.dias, 0), 10);   // 10 dias úteis
+  // a tarefa equivalente leva a data que já mostrava; a nova chega sem data
+  assert.equal(p.checklist[2].prev, '2026-11-05');
+  assert.equal(p.checklist[1].prev, null);
   assert.equal(Projeto.migrarChecklist(p, nomes), false);           // já está na lista nova
   const pronto = { pcpInicio: '2026-01-05', pcpFim: '2026-01-09', paralisacoes: [], checklist: [{ t: 'Velha', dias: 5, done: true, doneAt: '2026-01-09' }] };
   assert.equal(Projeto.migrarChecklist(pronto, nomes), false);

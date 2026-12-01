@@ -5,7 +5,7 @@
    pode ficar em branco: o projeto fica "aguardando cronograma".
 --------------------------------------------------------------------------- */
 import { estado, buscarProjeto, projetoAtual, opsDoProjeto, nomeProjeto } from '../estado.js';
-import { hoje, esc, br } from '../nucleo/fmt.js';
+import { hoje, esc, br, completarAno } from '../nucleo/fmt.js';
 import { T, STATUS_LABEL } from '../i18n/index.js';
 import * as Projeto from '../dominio/projeto.js';
 import * as Contratos from '../dominio/contratos.js';
@@ -18,15 +18,12 @@ import { toast } from './toast.js';
 import { persistir, redesenhar } from './app.js';
 
 const CAMPOS_FORM = ['commessa', 'cliente', 'descricao', 'om', 'dataSolicitacao', 'pcpInicio', 'pcpFim', 'entrega'];
-// Campos dos processos: o próprio (início/fim) e os das etapas (Caldeiraria) / tipos (Ensaios)
+// Campos dos processos (início/fim de cada um) e dos marcos
 const CAMPOS_PROC = [];
-Projeto.PROCESSOS.forEach(function (k) {
-  CAMPOS_PROC.push('proc-' + k + '-ini', 'proc-' + k + '-fim');
-  (Projeto.ETAPAS[k] || []).forEach(function (e) { CAMPOS_PROC.push('proc-' + k + '-' + e + '-ini', 'proc-' + k + '-' + e + '-fim'); });
-});
-CAMPOS_PROC.push('scMp', 'pcMp');
+Projeto.PROCESSOS.forEach(function (k) { CAMPOS_PROC.push('proc-' + k + '-ini', 'proc-' + k + '-fim'); });
+CAMPOS_PROC.push('scMp', 'entregaMp');
 
-// Monta as chaves (etapa 1) e os cartões do cronograma (etapa 2) dos seis processos
+// Monta as chaves (etapa 1) e os cartões do cronograma (etapa 2) dos processos
 function campoData(id, rot) { return '<input id="f-' + id + '" type="date" aria-label="' + esc(rot) + '">'; }
 function linhaDatas(id, campo, rot, nota, dica) {
   return '<div class="fm-ln"' + (id ? ' id="' + id + '"' : '') + '><span class="fm-rot">' + esc(rot) + (nota ? '<small>' + esc(nota) + '</small>' : '') + '</span>' +
@@ -42,16 +39,7 @@ function montarProcessos() {
   $('fm-proc-linhas').innerHTML = Projeto.PROCESSOS.map(function (k) {
     const nome = T('proc.' + k);
     const tit = '<div class="fm-card-tit"><span class="proc-ico">' + Projeto.SIMBOLO_PROCESSO[k] + '</span><span>' + esc(nome) + '</span></div>';
-    if (!Projeto.ETAPAS[k]) return '<section class="fm-card" id="fm-linha-' + k + '" hidden>' + tit + cab + linhaDatas('', 'proc-' + k, T('fm.periodo'), '', nome) + '</section>';
-    // etapas (Caldeiraria) / tipos (Ensaios) em botões; as datas aparecem para os marcados
-    return '<section class="fm-card" id="fm-linha-' + k + '" hidden>' + tit +
-      '<div class="fm-nota">' + esc(T('fm.etapasNota.' + k)) + '</div>' +
-      '<div class="fm-chips" role="group" aria-label="' + esc(T('fm.etapasNota.' + k)) + '">' + Projeto.ETAPAS[k].map(function (e) {
-        return '<label class="fm-chip"><input type="checkbox" id="f-proc-' + k + '-' + e + '" data-change="alternarProcesso"><span>' + esc(T('etapa.' + e)) + '</span></label>';
-      }).join('') + '</div>' + cab +
-      Projeto.ETAPAS[k].map(function (e) { return linhaDatas('fm-datas-' + k + '-' + e, 'proc-' + k + '-' + e, T('etapa.' + e), '', nome + ' — ' + T('etapa.' + e)); }).join('') +
-      // sem etapa marcada: uma janela geral (projeto antigo ou ainda sem detalhar)
-      linhaDatas('fm-geral-' + k, 'proc-' + k, T('fm.geral'), T('fm.geralNota'), nome) + '</section>';
+    return '<section class="fm-card" id="fm-linha-' + k + '" hidden>' + tit + cab + linhaDatas('', 'proc-' + k, T('fm.periodo'), '', nome) + '</section>';
   }).join('');
 }
 // Janela da produção (da 1ª data ao último fim dos processos), no cartão da entrega
@@ -73,18 +61,13 @@ function irPasso(n) {
   const foco = n === 1 ? $('f-commessa') : $('f-pcpInicio');
   if (foco) setTimeout(function () { foco.focus(); }, 30);
 }
-// só aparecem os processos ligados (e, neles, as datas das etapas marcadas)
+// só aparecem os processos ligados
 function mostrarLinhasProcesso() {
   let algum = false;
   Projeto.PROCESSOS.forEach(function (k) {
     const on = $('f-proc-' + k).checked;
     $('fm-linha-' + k).hidden = !on;
     if (on) algum = true;
-    if (Projeto.ETAPAS[k]) {
-      let marcada = false;
-      Projeto.ETAPAS[k].forEach(function (e) { const c = $('f-proc-' + k + '-' + e).checked; $('fm-datas-' + k + '-' + e).hidden = !c; if (c) marcada = true; });
-      $('fm-geral-' + k).hidden = marcada;
-    }
   });
   $('fm-sem-processos').hidden = algum;
   atualizarJanela();
@@ -94,34 +77,17 @@ function preencherProcessos(proc, marcos) {
   Projeto.PROCESSOS.forEach(function (k) {
     const x = proc[k] || {};
     $('f-proc-' + k).checked = !!x.on;
-    const temEtapa = Projeto.ETAPAS[k] && Projeto.ETAPAS[k].some(function (e) { return x.etapas && x.etapas[e] && x.etapas[e].on; });
-    $('f-proc-' + k + '-ini').value = temEtapa ? '' : (x.ini || '');
-    $('f-proc-' + k + '-fim').value = temEtapa ? '' : (x.fim || '');
-    (Projeto.ETAPAS[k] || []).forEach(function (e) {
-      const y = (x.etapas || {})[e] || {};
-      $('f-proc-' + k + '-' + e).checked = !!y.on;
-      $('f-proc-' + k + '-' + e + '-ini').value = y.ini || '';
-      $('f-proc-' + k + '-' + e + '-fim').value = y.fim || '';
-    });
+    $('f-proc-' + k + '-ini').value = x.ini || '';
+    $('f-proc-' + k + '-fim').value = x.fim || '';
   });
   $('f-scMp').value = (marcos && marcos.scMp) || '';
-  $('f-pcMp').value = (marcos && marcos.pcMp) || '';
+  $('f-entregaMp').value = (marcos && marcos.entregaMp) || '';
 }
 function lerProcessos() {
   const r = {};
   Projeto.PROCESSOS.forEach(function (k) {
     const on = $('f-proc-' + k).checked;
     r[k] = { on: on, ini: on ? $('f-proc-' + k + '-ini').value || null : null, fim: on ? $('f-proc-' + k + '-fim').value || null : null };
-    if (Projeto.ETAPAS[k]) {
-      r[k].etapas = {};
-      let marcada = false;
-      Projeto.ETAPAS[k].forEach(function (e) {
-        const c = on && $('f-proc-' + k + '-' + e).checked;
-        if (c) marcada = true;
-        r[k].etapas[e] = { on: c, ini: c ? $('f-proc-' + k + '-' + e + '-ini').value || null : null, fim: c ? $('f-proc-' + k + '-' + e + '-fim').value || null : null };
-      });
-      if (marcada) { r[k].ini = null; r[k].fim = null; }
-    }
   });
   return r;
 }
@@ -246,6 +212,8 @@ function nomeSelecionado(sel) {
 }
 
 function salvarProjeto() {
+  // ano curto (26) ainda no campo (salvou com Enter, sem sair dele): vira 2026 aqui também
+  document.querySelectorAll('#modal-projeto input[type=date]').forEach(function (el) { el.value = completarAno(el.value); });
   const d = {};
   CAMPOS_FORM.forEach(function (c) {
     const el = $('f-' + c);
@@ -254,8 +222,8 @@ function salvarProjeto() {
   });
   ['dataSolicitacao', 'pcpInicio', 'pcpFim'].forEach(function (c) { d[c] = d[c] || null; });
   CAMPOS_PROC.forEach(function (c) { const el = $('f-' + c); if (el) { el.classList.remove('invalid'); el.removeAttribute('aria-invalid'); } });
-  // marcos: Emissão de SC MP (fixa "SC chapas") e Emissão de PC MP (só no Cronograma de planejamento)
-  d.marcos = { scMp: $('f-scMp').value || null, pcMp: $('f-pcMp').value || null };
+  // marcos: Emissão de SC MP (fixa "SC chapas") e Previsão de entrega de MP (no Cronograma de planejamento)
+  d.marcos = { scMp: $('f-scMp').value || null, entregaMp: $('f-entregaMp').value || null };
   // processos: a janela de produção sai deles (do 1º início ao último fim)
   d.processos = lerProcessos();
   const vp = Projeto.validarProcessos(d.processos, d.entrega);

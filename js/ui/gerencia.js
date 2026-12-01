@@ -369,15 +369,16 @@ export function renderAcompanhamento(p) {
     '<div class="ano-resumo ac-kpis">' +
       kpi(T('ac.inicio'), br(p.pcpInicio)) +
       kpi(T('ac.fimPlanejado').toUpperCase(), br(p.pcpFim)) +
-      kpi(T('ac.terminoPrevisto'), '<span style="color:var(' + (c.estouro > 0 && !c.concluido ? '--rust' : '--ink') + ')">' + br(c.fimPrevisto) + '</span>') +
+      kpi(T('ac.terminoPrevisto'), '<span style="color:var(' + (c.estouro > 0 && !c.concluido ? '--rust' : '--ink') + ')">' + (c.fimPrevisto ? br(c.fimPrevisto) : '—') + '</span>') +
       kpi(T('ac.situacao'), '<span class="ac-sit" style="color:var(' + sg.cor + ')">' + esc(sg.txt) + '</span>') +
     '</div>';
 
   if (!c.itens.length) { gantt.innerHTML = '<div class="empty-state">' + esc(T('ac.semAtividades')) + '</div>'; return; }
-  // escala da linha do tempo: do início da 1ª atividade ao maior entre o fim previsto e o fim planejado
-  let lo = c.itens[0].inicio, hi = c.fimPrevisto;
-  c.itens.forEach(function (i) { if (i.inicio < lo) lo = i.inicio; if (i.fim > hi) hi = i.fim; });
+  // escala da linha do tempo: do início do PCP (ou da 1ª atividade com data) ao maior entre o fim previsto e o fim planejado
+  let lo = p.pcpInicio || null, hi = c.fimPrevisto || p.pcpFim || lo;
+  c.itens.forEach(function (i) { if (!i.fim) return; if (!lo || i.inicio < lo) lo = i.inicio; if (!hi || i.fim > hi) hi = i.fim; });
   if (p.pcpFim && p.pcpFim > hi) hi = p.pcpFim;
+  if (!lo || !hi) { gantt.innerHTML = '<div class="empty-state">' + esc(T('ac.semAtividades')) + '</div>'; return; }
   const total = difDias(lo, hi) + 1;
   const pos = function (d) { return Math.max(0, Math.min(100, difDias(lo, d) / total * 100)); };
   const marcaHoje = h >= lo && h <= hi ? '<div class="ac-hoje" style="left:' + (pos(h) + 50 / total) + '%" title="' + esc(T('ac.hoje') + ' ' + br(h)) + '"></div>' : '';
@@ -389,15 +390,15 @@ export function renderAcompanhamento(p) {
     '<div class="ac-linha ac-escala"><span></span><div class="ac-escala-datas"><span>' + brCurto(lo) + '</span><span>' + brCurto(hi) + '</span></div><span></span><span></span></div>' +
     c.itens.map(function (it) {
       const obs = (p.checklist[it.idx].obs || '').trim();
-      const largura = Math.max(100 / total, (difDias(it.inicio, it.fim) + 1) / total * 100);
+      const largura = it.fim ? Math.max(100 / total, (difDias(it.inicio, it.fim) + 1) / total * 100) : 0;
       return '<div class="ac-linha">' +
         '<div class="ac-nome" title="' + esc(it.t) + '"><span class="dot dot-' + it.situacao + '"></span><span>' + esc(it.t) + '</span>' +
           (obs ? '<span class="ac-obs" title="' + esc(T('cr.obs') + ': ' + obs) + '">📝</span>' : '') + '</div>' +
         '<div class="ac-trilho">' + marcaHoje + marcaFim +
-          '<div class="ac-bar" style="left:' + pos(it.inicio) + '%; width:' + largura + '%; background:var(' + COR_SIT[it.situacao] + ')"' +
-          ' title="' + esc(it.t + ' · ' + T('cr.deAte', br(it.inicio), br(it.fim))) + '"></div></div>' +
-        '<div class="ac-datas">' + brCurto(it.inicio) + ' → ' + brCurto(it.fim) + '</div>' +
-        '<div class="ac-etq ac-etq-' + it.situacao + '">' + esc(etiqueta(it)) + '</div>' +
+          (it.fim ? '<div class="ac-bar" style="left:' + pos(it.inicio) + '%; width:' + largura + '%; background:var(' + COR_SIT[it.situacao] + ')"' +
+          ' title="' + esc(it.t + ' · ' + T('cr.deAte', br(it.inicio), br(it.fim))) + '"></div>' : '') + '</div>' +
+        '<div class="ac-datas">' + (it.fim ? brCurto(it.inicio) + ' → ' + brCurto(it.fim) : esc(T('cr.semData'))) + '</div>' +
+        '<div class="ac-etq ac-etq-' + it.situacao + '">' + esc(it.fim || it.done ? etiqueta(it) : T('cr.semData')) + '</div>' +
       '</div>';
     }).join('');
 }

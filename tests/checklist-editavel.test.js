@@ -81,19 +81,75 @@ test('Emissão de SC MP fixa "SC chapas": as tarefas antes e depois se ajustam e
   assert.equal(p.checklist[2].fixo, undefined);
 });
 
-test('etapas: caldeiraria com montagem e acabamento (sem solda); ensaios sem tipo é aceito', () => {
-  const proc = { cald: { on: true, etapas: { montagem: { on: true, ini: '2026-12-01', fim: '2026-12-05' }, solda: { on: false }, acabamento: { on: true, ini: '2026-12-08', fim: '2026-12-10' } } },
-    ens: { on: true, etapas: {} }, usi: { on: false }, pint: { on: false }, dec: { on: false }, mont: { on: false } };
-  const v = valida2(proc, '2026-12-20');
-  assert.equal(v.ok, true);
-  assert.deepEqual([v.prodInicio, v.prodFim], ['2026-12-01', '2026-12-10']);
-  const p = proc2({ processos: proc });
+test('processos: só Caldeiraria, Usinagem, Pintura e Montagem; projeto antigo com etapas vira uma janela só', () => {
+  // gravado antes: Caldeiraria com etapas (sem janela própria), Ensaios e Decapagem ligados
+  const antigo = { cald: { on: true, ini: null, fim: null, etapas: { montagem: { on: true, ini: '2026-12-01', fim: '2026-12-05' }, solda: { on: false }, acabamento: { on: true, ini: '2026-12-08', fim: '2026-12-10' } } },
+    ens: { on: true, ini: '2026-12-11', fim: '2026-12-30' }, usi: { on: false }, pint: { on: false }, dec: { on: true, ini: '2026-12-11', fim: '2026-12-12' }, mont: { on: false } };
+  const p = proc2({ processos: antigo });
+  assert.deepEqual(Object.keys(p), ['cald', 'usi', 'pint', 'mont']);
   assert.deepEqual([p.cald.ini, p.cald.fim], ['2026-12-01', '2026-12-10']);
-  assert.equal(valida2({ ...proc, cald: { on: true, etapas: { montagem: { on: true, ini: '2026-12-01', fim: null } } } }).ok, false);
+  assert.equal(p.cald.etapas, undefined);
+  const v = valida2(p, '2026-12-20');
+  assert.equal(v.ok, true);
+  // Ensaios (até 30/12) não conta mais na janela de produção
+  assert.deepEqual([v.prodInicio, v.prodFim], ['2026-12-01', '2026-12-10']);
+  // Pintura começando antes do fim da Caldeiraria: aviso
+  const comPint = { ...p, pint: { on: true, ini: '2026-12-09', fim: '2026-12-12' } };
+  assert.equal(valida2(comPint, '2026-12-20').avisos.length, 1);
+});
+
+test('checklist: datas escolhidas pelo técnico; sem data não alarma; SC chapas fica na data do cadastro', () => {
+  const p = { pcpInicio: '2026-11-02', pcpFim: '2026-11-13', paralisacoes: [], status: 'ativo',
+    checklist: [{ t: 'Análise', dias: 0, done: false, prev: '2026-11-12' }, { t: 'Criar LM', dias: 0, done: false, prev: null },
+      { t: 'SC chapas', dias: 0, done: false, prev: null, fixo: '2026-11-05' }, { t: 'Entregar', dias: 0, done: false, prev: '2026-11-20' }] };
+  const c = Cronograma.recalcular(p);
+  assert.equal(c.itens[0].fim, '2026-11-12');
+  assert.equal(c.itens[1].fim, null);
+  assert.equal(c.itens[1].situacao, 'planejada');
+  // a tarefa anterior termina depois, mas o 📌 não se move
+  assert.equal(c.itens[2].fim, '2026-11-05');
+  assert.equal(c.fimPrevisto, '2026-11-20');
+  assert.equal(c.semData, 1);
+  // nada se redistribui com datas escolhidas
+  assert.equal(redistribuir(p).ok, true);
+  assert.equal(p.checklist[0].prev, '2026-11-12');
+});
+
+test('checklist antigo (encadeado) vira de datas escolhidas sem mudar nenhuma data', () => {
+  const p = proj([['A', 2], ['B', 3], ['C', 1]]);
+  const antes = Cronograma.recalcular(p).itens.map((i) => i.fim);
+  Cronograma.fixarDatasAntigas(p);
+  assert.equal(p.checklist.every(Cronograma.manual), true);
+  assert.deepEqual(Cronograma.recalcular(p).itens.map((i) => i.fim), antes);
+  // mudar uma não mexe nas outras
+  p.checklist[1].prev = '2026-11-12';
+  const depois = Cronograma.recalcular(p).itens.map((i) => i.fim);
+  assert.deepEqual([depois[0], depois[2]], [antes[0], antes[2]]);
+});
+
+import { checklistNovo } from '../js/dominio/projeto.js';
+test('projeto novo: tarefas sem data', () => {
+  const l = checklistNovo(null);
+  assert.ok(l.length > 0);
+  assert.equal(l.every((i) => i.prev === null && Cronograma.manual(i)), true);
+});
+
+import { completarAno } from '../js/nucleo/fmt.js';
+test('ano com 2 números vira 20xx', () => {
+  assert.equal(completarAno('0026-12-02'), '2026-12-02');
+  assert.equal(completarAno('0027-01-15'), '2027-01-15');
+  assert.equal(completarAno('0005-03-01'), '2005-03-01');
+  assert.equal(completarAno('2026-12-02'), '2026-12-02');
+  assert.equal(completarAno('0202-12-02'), '0202-12-02');   // 3 números: fica como está
+  assert.equal(completarAno(''), '');
 });
 
 import { migrarProjeto } from '../js/dominio/projeto.js';
-test('a data fixa da tarefa sobrevive à leitura do banco', () => {
-  const p = migrarProjeto({ id: 'x', commessa: 'c', checklist: [{ t: 'SC chapas', dias: 2, done: false, fixo: '2026-12-10' }] });
+test('a data fixa e a data escolhida sobrevivem à leitura do banco', () => {
+  const p = migrarProjeto({ id: 'x', commessa: 'c', checklist: [{ t: 'SC chapas', dias: 2, done: false, fixo: '2026-12-10' },
+    { t: 'A', dias: 0, done: false, prev: '2026-12-11' }, { t: 'B', dias: 0, done: false, prev: null }, { t: 'C', dias: 1, done: false }] });
   assert.equal(p.checklist[0].fixo, '2026-12-10');
+  assert.equal(p.checklist[1].prev, '2026-12-11');
+  assert.equal(p.checklist[2].prev, null);
+  assert.equal(Cronograma.manual(p.checklist[3]), false);   // antiga continua antiga
 });

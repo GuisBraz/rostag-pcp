@@ -3,13 +3,14 @@
    (sem folha colada): à esquerda cada projeto (commessa · OM, cliente e
    descrição), status, matéria-prima, período e progresso de cada processo e o
    embarque; à direita o Gantt por dia, com uma forma por processo em cada dia
-   trabalhado (quadrado Caldeiraria, losango Usinagem, círculo Ensaios, estrela
-   Pintura, triângulo Decapagem, hexágono Montagem), a etiqueta "PC" da emissão
-   de PC MP e o bloco do embarque. Filtros: mês de entrega, commessa e cliente.
-   Período: 4 semanas ou até a última entrega. Só visualização. Imprime em A1.
+   trabalhado (quadrado Caldeiraria, losango Usinagem, estrela Pintura,
+   hexágono Montagem), a etiqueta "MP" da previsão de entrega de MP e o bloco
+   do embarque. Filtros: mês de entrega, commessa e cliente. Período: 4
+   semanas ou até a última entrega. A Gerência (todos) e o GP (os seus) mudam
+   as datas clicando nelas. Imprime em A1.
 --------------------------------------------------------------------------- */
-import { estado, nomeProjeto, opsDoProjeto } from '../estado.js';
-import { esc, br, hoje, addDias, numeroBr } from '../nucleo/fmt.js';
+import { estado, nomeProjeto, opsDoProjeto, buscarProjeto } from '../estado.js';
+import { esc, br, hoje, addDias, numeroBr, completarAno } from '../nucleo/fmt.js';
 import { inicioSemana } from '../dominio/semana.js';
 import * as Producao from '../dominio/producao.js';
 import * as Cal from '../dominio/calendario.js';
@@ -19,6 +20,8 @@ import { $, registrarAcoes } from './dom.js';
 import { cor } from './graficos.js';
 import * as Auth from '../dados/auth.js';
 import * as Store from '../dados/store.js';
+import { toast } from './toast.js';
+import { persistir, redesenhar } from './app.js';
 
 function idElemento(id) { return 'tl-item-' + String(id).replace(/[^\w-]/g, '_'); }
 
@@ -48,8 +51,8 @@ function lerPeriodo() { try { return localStorage.getItem('rostag.cp.periodo') =
 const MAX_SEMANAS = 30;
 
 // Forma e cor de cada processo no Gantt
-const FORMA = { cald: 'quadrado', usi: 'losango', ens: 'circulo', pint: 'estrela', dec: 'triangulo', mont: 'hexagono' };
-const COR = { cald: '#2E9E57', usi: '#2453C7', ens: '#159AA6', pint: '#E58A2E', dec: '#B5A22E', mont: '#8E44AD' };
+const FORMA = { cald: 'quadrado', usi: 'losango', pint: 'estrela', mont: 'hexagono' };
+const COR = { cald: '#2E9E57', usi: '#2453C7', pint: '#E58A2E', mont: '#8E44AD' };
 const COM_PROGRESSO = { cald: 'caldeiraria', usi: 'usinagem', pint: null };
 const W = 24;   // largura do dia (px)
 function pontos(l) { return l.map(function (q) { return q[0].toFixed(1) + ',' + q[1].toFixed(1); }).join(' '); }
@@ -93,7 +96,7 @@ export function renderLinha() {
   const h = hoje();
   $('cp-atualizacao').innerHTML = '<span>' + esc(T('cp.atualizacao')) + '</span><b>' + esc(new Date(h + 'T12:00:00').toLocaleDateString('pt-BR', { weekday: 'short' }).replace('.', '') + ', ' + br(h)) + '</b>';
   $('cp-legenda').innerHTML = Projeto.PROCESSOS.map(function (k) { return '<span>' + icone(k) + esc(T('proc.' + k)) + '</span>'; }).join('') +
-    '<span><span class="cp-pc-tag">PC</span>' + esc(T('fm.pcMp')) + '</span><span><i class="cp-leg-emb"></i>' + esc(T('cp.embarque')) + '</span>' +
+    '<span><span class="cp-pc-tag">MP</span>' + esc(T('fm.entregaMp')) + '</span><span><i class="cp-leg-emb"></i>' + esc(T('cp.embarque')) + '</span>' +
     '<span><i class="cp-leg-hoje"></i>' + esc(T('cp.hoje')) + '</span>';
   const fonte = (visao === 'meus' ? meus() : daFabrica()).filter(function (p) { return Projeto.aberto(p); });
   // opções dos filtros (do que existe na visão); um valor que sumiu volta para "Todos"
@@ -132,11 +135,20 @@ function semanaIso(d) {
   t.setUTCDate(t.getUTCDate() + 4 - dia);
   return Math.ceil(((t - new Date(Date.UTC(t.getUTCFullYear(), 0, 1))) / 86400000 + 1) / 7);
 }
-// Janelas de um processo: as etapas / tipos marcados com datas; sem etapa, a janela do processo
+// Janela de um processo (início e fim)
 function janelas(k, x) {
-  const et = Projeto.ETAPAS[k] ? Projeto.ETAPAS[k].filter(function (e) { const y = x.etapas[e]; return y.on && y.ini && y.fim; }) : [];
-  if (et.length) return et.map(function (e) { const y = x.etapas[e]; return { ini: y.ini, fim: y.fim, dica: T('proc.' + k) + ' — ' + T('etapa.' + e) }; });
   return x.ini && x.fim ? [{ ini: x.ini, fim: x.fim, dica: T('proc.' + k) }] : [];
+}
+// Gerência muda as datas de todos os projetos; o GP, as dos seus
+function podeEditar(pid) {
+  const p = buscarProjeto(pid);
+  if (!p || !Projeto.aberto(p)) return false;
+  return Auth.souGerente() || (Auth.papel() === 'gp' && p.gpUid === Auth.uid());
+}
+// Célula de data: clicável para quem pode editar (não abre o projeto)
+function celEd(pid, campo, html, pode) {
+  if (!pode) return html;
+  return '<button type="button" class="cp-ed" data-acao="cpEditarData" data-arg="' + esc(pid) + '" data-arg2="' + campo + '" title="' + esc(T('cp.ed.dica')) + '">' + html + '</button>';
 }
 
 function cronograma(lista, h) {
@@ -170,9 +182,9 @@ function cronograma(lista, h) {
   let semanas = '';
   for (let k = 0; k < N; k += 7) semanas += '<div style="width:' + (Math.min(7, N - k) * W) + 'px"><b>' + esc(T('cp.semN', semanaIso(dias[k]))) + '</b><span>' + esc(dm(dias[k])) + '</span></div>';
   const cab1 = '<tr><th class="cp-fixa cp-proj-th" rowspan="2">' + esc(T('cp.projeto')) + '</th><th class="cp-g" rowspan="2">' + esc(T('cp.status')) + '</th>' +
-    grupo(T('cp.mp'), 4, '#24407F') + ks.map(function (k) { return grupo(T('proc.' + k), k in COM_PROGRESSO ? 2 : 1, COR[k]); }).join('') +
+    grupo(T('cp.mp'), 2, '#24407F') + ks.map(function (k) { return grupo(T('proc.' + k), k in COM_PROGRESSO ? 2 : 1, COR[k]); }).join('') +
     '<th class="cp-g" rowspan="2">' + esc(T('cp.embarque')) + '</th><th class="cp-gantt-th"><div class="cp-semanas">' + semanas + '</div></th></tr>';
-  const cab2 = '<tr>' + sub('cp.scMp') + sub('cp.pcMpCurto') + sub('cp.entregaMp') + sub('cp.statusMp', true) +
+  const cab2 = '<tr>' + sub('cp.entregaMp') + sub('cp.statusMp', true) +
     ks.map(function (k) { return k in COM_PROGRESSO ? sub('cp.periodoCol') + sub('cp.progresso', true) : sub('cp.periodoCol', true); }).join('') +
     '<th class="cp-gantt-th"><div class="cp-dias">' + dias.map(function (d, i) {
       return '<div class="' + (util(d) ? '' : 'f ') + (d === h ? 'h ' : '') + (i % 7 === 0 ? 's' : '') + '" style="width:' + W + 'px">' +
@@ -184,8 +196,7 @@ function cronograma(lista, h) {
     const abre = (Auth.veProjetos() || !!Auth.areaProgramador()) && estado.projetos.some(function (x) { return x.id === p.id; });
     const stTxt = st === 'paralisado' ? T('cp.emEspera') : (st === 'atrasado' ? T('cp.atrasado') : T('cp.emDia'));
     const stCls = st === 'paralisado' ? 'espera' : (st === 'atrasado' ? 'atrasado' : 'emdia');
-    // progresso da SC MP: a tarefa "SC chapas" do checklist feita
-    const sc = (p.checklist || []).find(function (i) { return String(i.t || '').toUpperCase().replace(/[^A-Z]/g, '') === 'SCCHAPAS'; });
+    const ed = podeEditar(p.id);
     const temOm = p.om && nomeProjeto(p) !== String(p.commessa || '');
     // Gantt: uma faixa por processo ligado, uma forma em cada dia trabalhado
     const faixas = ks.filter(function (k) { return proc[k].on && janelas(k, proc[k]).length; });
@@ -198,10 +209,10 @@ function cronograma(lista, h) {
         dias.forEach(function (d, i) { if (d >= jn.ini && d <= jn.fim && util(d)) sv += '<g>' + dica + svgForma(FORMA[k], i * W + W / 2, cy, 4.2, COR[k]) + '</g>'; });
       });
     });
-    if (marcos.pcMp && pos[marcos.pcMp] != null) {
-      const x = pos[marcos.pcMp] * W + 2;
-      sv += '<g class="cp-pc"><title>' + esc(T('fm.pcMp') + ': ' + br(marcos.pcMp)) + '</title><rect x="' + x + '" y="' + (H / 2 - 7) + '" width="' + (W - 4) + '" height="14" rx="3"/>' +
-        '<text x="' + (x + (W - 4) / 2) + '" y="' + (H / 2 + 3.5) + '" text-anchor="middle">PC</text></g>';
+    if (marcos.entregaMp && pos[marcos.entregaMp] != null) {
+      const x = pos[marcos.entregaMp] * W + 2;
+      sv += '<g class="cp-pc"><title>' + esc(T('fm.entregaMp') + ': ' + br(marcos.entregaMp)) + '</title><rect x="' + x + '" y="' + (H / 2 - 7) + '" width="' + (W - 4) + '" height="14" rx="3"/>' +
+        '<text x="' + (x + (W - 4) / 2) + '" y="' + (H / 2 + 3.5) + '" text-anchor="middle">MP</text></g>';
     }
     if (p.entrega && pos[p.entrega] != null) sv += '<g><title>' + esc(T('cp.embarque') + ': ' + br(p.entrega)) + '</title><rect class="cp-emb" x="' + (pos[p.entrega] * W + 5) + '" y="' + (H / 2 - 10) + '" width="14" height="20" rx="4"/></g>';
     sv += '</svg>';
@@ -209,19 +220,118 @@ function cronograma(lista, h) {
       '<td class="cp-fixa cp-proj"><div><span class="cp-com">' + esc(String(p.commessa || '')) + '</span>' + (temOm ? ' <span class="cp-om">· OM ' + esc(p.om) + '</span>' : '') + '</div>' +
         '<div class="cp-desc"><b>' + esc(p.cliente) + '</b> · ' + esc(p.descricao) + (peso ? ' · ' + esc(numeroBr(Math.round(peso))) + ' kg' : '') + '</div></td>' +
       '<td class="cp-g"><span class="cp-st cp-st-' + stCls + '">' + esc(stTxt) + '</span></td>' +
-      '<td>' + (marcos.scMp ? '<span class="cp-mono">' + esc(dm(marcos.scMp)) + '</span> ' + celProg(sc && sc.done ? 100 : 0) : VAZIO) + '</td>' +
-      '<td>' + (marcos.pcMp ? '<span class="cp-mono cp-pc-data">' + esc(dm(marcos.pcMp)) + '</span>' : VAZIO) + '</td>' +
-      '<td>' + VAZIO + '</td><td class="cp-g">' + VAZIO + '</td>' +
+      '<td>' + celEd(p.id, 'entregaMp', marcos.entregaMp ? '<span class="cp-mono cp-pc-data">' + esc(dm(marcos.entregaMp)) + '</span>' : VAZIO, ed) + '</td>' +
+      '<td class="cp-g">' + VAZIO + '</td>' +
       ks.map(function (k) {
         const x = proc[k].on ? proc[k] : null;
-        if (!(k in COM_PROGRESSO)) return '<td class="cp-g">' + celPeriodo(x) + '</td>';
+        // processo desligado: o GP liga pelo cadastro do projeto
+        const per = x ? celEd(p.id, k, celPeriodo(x), ed) : celPeriodo(x);
+        if (!(k in COM_PROGRESSO)) return '<td class="cp-g">' + per + '</td>';
         const area = COM_PROGRESSO[k];
-        return '<td>' + celPeriodo(x) + '</td><td class="cp-g">' + (x && area ? celProg(pctArea(ops, area)) : VAZIO) + '</td>';
+        return '<td>' + per + '</td><td class="cp-g">' + (x && area ? celProg(pctArea(ops, area)) : VAZIO) + '</td>';
       }).join('') +
-      '<td class="cp-g"><b class="cp-mono">' + esc(p.entrega ? dm(p.entrega) : '—') + '</b></td>' +
+      '<td class="cp-g">' + celEd(p.id, 'entrega', '<b class="cp-mono">' + esc(p.entrega ? dm(p.entrega) : '—') + '</b>', ed) + '</td>' +
       '<td class="cp-gantt">' + fundo + sv + '</td></tr>';
   }).join('');
   return '<table class="cp-tab" id="cp-tab"><thead>' + cab1 + cab2 + '</thead><tbody>' + corpo + '</tbody></table>';
+}
+
+/* ---- mudar uma data direto no cronograma (Gerência e GP do projeto):
+   período de um processo, previsão de entrega de MP ou embarque. As mesmas
+   conferências do cadastro; o embarque mudado entra no histórico. */
+let editor = null;   // { pid, campo }
+const ehProcesso = function (campo) { return Projeto.PROCESSOS.indexOf(campo) >= 0; };
+function campoEd(id, rot, valor) {
+  return '<label class="cp-ed-campo"><span>' + esc(rot) + '</span><input type="date" id="' + id + '" value="' + esc(valor || '') + '"></label>';
+}
+function abrirEditor(pid, campo, el) {
+  if (!podeEditar(pid)) return;
+  const p = buscarProjeto(pid);
+  let rot, campos;
+  if (ehProcesso(campo)) {
+    const x = Projeto.processosDe(p)[campo];
+    rot = T('proc.' + campo);
+    campos = campoEd('cp-ed-ini', T('fm.inicio'), x.ini) + campoEd('cp-ed-fim', T('fm.fim'), x.fim);
+  } else if (campo === 'entregaMp') {
+    rot = T('fm.entregaMp');
+    campos = campoEd('cp-ed-ini', T('fm.data'), Projeto.marcosDe(p).entregaMp);
+  } else if (campo === 'entrega') {
+    rot = T('cp.embarque');
+    campos = campoEd('cp-ed-ini', T('fm.data'), p.entrega);
+  } else return;
+  editor = { pid: pid, campo: campo };
+  let box = $('cp-editor');
+  if (!box) {
+    document.body.insertAdjacentHTML('beforeend', '<div class="cp-editor" id="cp-editor" role="dialog" hidden></div>');
+    box = $('cp-editor');
+    document.addEventListener('mousedown', function (e) {
+      if (!box.hidden && !box.contains(e.target) && !(e.target.closest && e.target.closest('.cp-ed'))) fecharEditor();
+    });
+    box.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape') fecharEditor();
+      if (e.key === 'Enter') { e.preventDefault(); salvarEditor(); }
+    });
+    window.addEventListener('scroll', function () { if (!box.hidden) fecharEditor(); }, { passive: true });
+  }
+  box.setAttribute('aria-label', rot);
+  box.innerHTML = '<div class="cp-ed-tit"><b>' + esc(nomeProjeto(p)) + '</b> · ' + esc(rot) + '</div>' +
+    '<div class="cp-ed-campos">' + campos + '</div><div class="cp-ed-erro" id="cp-ed-erro" role="alert"></div>' +
+    '<div class="cp-ed-botoes"><button type="button" class="btn btn-outline btn-mini" data-acao="cpFecharEditor">' + esc(T('btn.cancelar')) + '</button>' +
+    '<button type="button" class="btn btn-primary btn-mini" data-acao="cpSalvarData">' + esc(T('btn.salvar')) + '</button></div>';
+  box.hidden = false;
+  const r = el.getBoundingClientRect(), bw = box.offsetWidth, bh = box.offsetHeight;
+  box.style.left = Math.max(8, Math.min(r.left, window.innerWidth - bw - 8)) + 'px';
+  box.style.top = (r.bottom + bh + 8 < window.innerHeight ? r.bottom + 4 : Math.max(8, r.top - bh - 4)) + 'px';
+  $('cp-ed-ini').focus();
+}
+function fecharEditor() {
+  editor = null;
+  const box = $('cp-editor');
+  if (box) box.hidden = true;
+}
+function erroEditor(msg) { $('cp-ed-erro').textContent = msg; }
+function salvarEditor() {
+  if (!editor) return;
+  const pid = editor.pid, campo = editor.campo;
+  const p = buscarProjeto(pid);
+  if (!p || !podeEditar(pid)) { fecharEditor(); return; }
+  // Enter salva com o foco ainda no campo: o ano curto (26) também vira 2026 aqui
+  const v1 = completarAno(($('cp-ed-ini') || {}).value || '') || null, v2 = completarAno(($('cp-ed-fim') || {}).value || '') || null;
+  const quem = Auth.nomeExibicao();
+  const antes = Projeto.CAMPOS_DATA.map(function (c) { return p[c] || null; }).join('|');
+  let avisos = [];
+  if (ehProcesso(campo)) {
+    const proc = Projeto.processosDe(p);
+    proc[campo] = { on: true, ini: v1, fim: v2 };
+    // confere só o processo mudado; outro com a data pela metade não barra (fica fora da janela)
+    const so = {}; so[campo] = proc[campo];
+    const erro = Projeto.validarProcessos(so, null);
+    if (!erro.ok) { erroEditor(erro.msg); return; }
+    const conta = {};
+    Object.keys(proc).forEach(function (k) { const x = proc[k]; conta[k] = !!x.ini === !!x.fim ? x : { on: x.on, ini: null, fim: null }; });
+    const vp = Projeto.validarProcessos(conta, p.entrega);
+    Projeto.registrarReprogramacao(p, { prodInicio: vp.prodInicio, prodFim: vp.prodFim }, quem, 'cronograma');
+    p.processos = proc; p.prodInicio = vp.prodInicio; p.prodFim = vp.prodFim;
+    avisos = vp.avisos;
+  } else if (campo === 'entregaMp') {
+    p.marcos = Object.assign({}, p.marcos || {}, { entregaMp: v1 });
+  } else {
+    if (!v1) { erroEditor(T('cp.ed.obrigatoria')); return; }
+    Projeto.registrarReprogramacao(p, { entrega: v1 }, quem, 'cronograma');
+    p.entrega = v1;
+    avisos = Projeto.validarProcessos(Projeto.processosDe(p), v1).avisos || [];
+  }
+  fecharEditor();
+  redesenhar();
+  toast(T('cp.ed.ok', nomeProjeto(p)));
+  avisos.forEach(function (a) { toast(a, { tipo: 'erro' }); });
+  const mudouDatas = antes !== Projeto.CAMPOS_DATA.map(function (c) { return p[c] || null; }).join('|');
+  persistir().then(function () {
+    // o técnico fica sabendo quando muda uma data do projeto (como no cadastro)
+    if (mudouDatas && p.responsavelUid && p.responsavelUid !== Auth.uid() && !Projeto.aguardandoCronograma(p)) {
+      Auth.criarNotificacao(p.responsavelUid, 'datas', T('notif.datas', nomeProjeto(p)), p.id);
+    }
+  }).catch(function () { /* persistir já avisou e desfez */ });
 }
 
 /* ---- tela: uma rolagem só (a da página). O cabeçalho "gruda" no topo e a barra
@@ -337,6 +447,9 @@ registrarAcoes({
     renderLinha();
   },
   imprimirCronograma: imprimir,
+  cpEditarData: function (pid, campo, el) { abrirEditor(pid, campo, el); },
+  cpSalvarData: salvarEditor,
+  cpFecharEditor: fecharEditor,
   visaoLinha: function (k) {
     visao = k === 'meus' ? 'meus' : 'fabrica';
     try { localStorage.setItem('rostag.linha.visao', visao); } catch (e) { /* sem armazenamento */ }

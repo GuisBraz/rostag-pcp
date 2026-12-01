@@ -215,8 +215,8 @@ export function renderNotificacoes() {
   const navCont = $('notif-nav-contador');
   if (navCont) { navCont.textContent = naoLidas > 99 ? '99+' : naoLidas; navCont.style.display = naoLidas ? '' : 'none'; }
 
-  // o sino mostra as não lidas primeiro; a tela cheia tem o resto
-  const doSino = lista.filter(function (n) { return !n.lida; }).concat(lista.filter(function (n) { return n.lida; })).slice(0, 30);
+  // o sino mostra só as não lidas; as lidas ficam na tela cheia (abas Lidas e Todas)
+  const doSino = lista.filter(function (n) { return !n.lida; }).slice(0, 30);
   $('notif-lista').innerHTML = doSino.length ? doSino.map(function (n) {
     const cor = n.nivel === 'alerta' ? 'var(--rust)' : 'var(--amber-ink)';
     return '<button type="button" class="notif-item ' + (n.lida ? '' : 'nao-lida') + '" data-acao="abrirNotificacao" data-arg="' + esc(n.id) + '">' +
@@ -224,7 +224,7 @@ export function renderNotificacoes() {
       '<span class="corpo"><span class="tit">' + esc(n.titulo) + '</span><span class="meta">' + esc(n.meta) + '</span>' +
         '<span class="origem">' + esc(textoOrigem(n)) + '</span></span>' +
       '<span class="quando" style="color:' + cor + '">' + esc(n.criadoEm ? brCurto(dataDoInstante(n.criadoEm)) : '') + '</span></button>';
-  }).join('') : '<div class="empty-state" style="padding:28px 20px;">' + esc(T('n.vazio')) + '</div>';
+  }).join('') : '<div class="empty-state" style="padding:28px 20px;">' + esc(T('n.vazioNaoLidas')) + '</div>';
 
   if (abaAtual() === 'notificacoes') renderTelaNotificacoes(lista);
   return lista;

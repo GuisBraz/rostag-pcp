@@ -6,9 +6,8 @@ import { estado, buscarProjeto, projetoAtual, opsDoProjeto, nomeProjeto } from '
 import * as Producao from '../dominio/producao.js';
 import { abrirEditarProjeto } from './formulario.js';
 import { prefs } from '../nucleo/prefs.js';
-import { esc, br, hoje, difDias, dataDoInstante, horaDoInstante, numeroBr, nomeCurto } from '../nucleo/fmt.js';
+import { esc, br, hoje, difDias, dataDoInstante, horaDoInstante, numeroBr, nomeCurto, completarAno, dataValida } from '../nucleo/fmt.js';
 import { T, plural, STATUS_LABEL, SIT_LABEL } from '../i18n/index.js';
-import { DIAS_MAX_TAREFA } from '../dominio/constantes.js';
 import * as Projeto from '../dominio/projeto.js';
 import * as Cronograma from '../dominio/cronograma.js';
 import * as Auth from '../dados/auth.js';
@@ -163,11 +162,9 @@ export function renderDetalhe() {
         '<input type="checkbox" ' + (it.done ? 'checked' : '') + ' data-change="marcarItem" data-arg="' + it.idx + '" aria-label="' + esc(it.t) + '">' +
         '<span class="nome"><span class="dot dot-' + it.situacao + '" title="' + esc(SIT_LABEL(it.situacao)) + '"></span>' +
           '<span title="' + esc(it.t) + '">' + esc(it.t) + '</span></span>' +
-        '<input class="dias" type="number" min="0" max="' + DIAS_MAX_TAREFA + '" value="' + it.dias + '" data-change="mudarDias" data-arg="' + it.idx + '" ' +
-          (it.done || it.fixo ? 'disabled' : '') + ' aria-label="' + esc(T('cr.duracao') + ' — ' + it.t) + '">' +
         (it.fixo ? '<span class="data data-fixa' + classePrev + '" title="' + esc(T('cr.fixa')) + '">📌 ' + br(it.fim) + '</span>'
-          : it.done ? '<span class="data' + classePrev + '" title="' + esc(T('cr.deAte', br(it.inicio), br(it.fim))) + '">' + br(it.fim) + '</span>'
-          : '<input type="date" class="data data-ed' + classePrev + '" value="' + esc(it.fim || '') + '" min="' + esc(it.inicio || '') + '" max="' + esc(p.pcpFim || '') + '" data-change="mudarFimTarefa" data-arg="' + it.idx + '" title="' + esc(T('cr.deAte', br(it.inicio), br(it.fim))) + '" aria-label="' + esc(T('cr.previstoDe', it.t)) + '">') +
+          : it.done ? '<span class="data' + classePrev + '">' + (it.fim ? br(it.fim) : '—') + '</span>'
+          : '<input type="date" class="data data-ed' + classePrev + '" value="' + esc(it.fim || '') + '" data-change="mudarFimTarefa" data-arg="' + it.idx + '" aria-label="' + esc(T('cr.previstoDe', it.t)) + '">') +
         '<span class="data real">' + (it.done ? br(it.doneAt) : '—') + '</span>' +
         '<button type="button" class="obs-btn' + (temObs ? ' tem' : '') + '" data-acao="abrirObs" data-arg="' + it.idx + '" title="' +
           esc(temObs ? T('cr.obsVer') : T('cr.obsAdd')) + '" aria-label="' + esc(T('cr.obs') + ' — ' + it.t) + '">' + (temObs ? '📝' : '＋') + '</button>' +
@@ -185,12 +182,15 @@ export function renderDetalhe() {
   const cont = { atrasada: 0, chegando: 0 };
   c.itens.forEach(function (i) { if (cont[i.situacao] != null) cont[i.situacao]++; });
   $('crono-resumo').innerHTML =
-    '<span>' + esc(T('cr.termino')) + ': <b>' + br(c.fimPrevisto) + '</b></span>' +
-    '<span>' + esc(T('cr.duracaoTotal')) + ': <b>' + c.duracaoTotal + '</b> ' + esc(T(c.duracaoTotal === 1 ? 'x.dia' : 'x.dias')) + '</span>' +
+    '<span>' + esc(T('cr.termino')) + ': <b>' + (c.fimPrevisto ? br(c.fimPrevisto) : '—') + '</b></span>' +
+    (c.duracaoTotal ? '<span>' + esc(T('cr.duracaoTotal')) + ': <b>' + c.duracaoTotal + '</b> ' + esc(T(c.duracaoTotal === 1 ? 'x.dia' : 'x.dias')) + '</span>' : '') +
+    (c.semData ? '<span>' + esc(T('cr.semData')) + ': <b>' + c.semData + '</b></span>' : '') +
     (cont.atrasada ? '<span style="color:var(--rust)">' + esc(T('cr.atrasadas')) + ': <b>' + cont.atrasada + '</b></span>' : '') +
     (cont.chegando ? '<span style="color:var(--amber-ink)">' + esc(T('cr.vencendo')) + ': <b>' + cont.chegando + '</b></span>' : '');
-  $('crono-alerta').innerHTML = (c.estouro > 0 && !parado)
-    ? '<div class="crono-alerta">' + esc(T('cr.alertaEstouro', plural(c.estouro, 'x.dia', 'x.dias'), br(p.pcpFim))) + '</div>' : '';
+  // aviso discreto: tarefas com data depois do fim do PCP
+  const depois = p.pcpFim ? c.itens.filter(function (i) { return !i.done && i.fim && i.fim > p.pcpFim; }).length : 0;
+  $('crono-alerta').innerHTML = depois && !parado
+    ? '<div class="hint-txt crono-aviso">' + esc(T('cr.avisoDepoisFim', depois, br(p.pcpFim))) + '</div>' : '';
 }
 
 // Processos ligados do projeto, cada um com a sua janela
@@ -328,59 +328,38 @@ function confirmarReagendar() {
 function marcarItem(_valor, _b, el) {
   const p = projetoAtual(), i = Number(el.dataset.arg), it = p && p.checklist[i];
   if (!it) return;
+  Cronograma.fixarDatasAntigas(p);   // checklist antigo: as outras tarefas não mudam de data
   it.done = el.checked;
   it.doneAt = it.done ? hoje() : null;
   el.blur();
   aplicar();
 }
-// Reajuste dentro do prazo: se não couber no fim do PCP, desfaz e avisa.
-function reajustar(p, fixo, desfazer) {
-  const r = Projeto.redistribuir(p, fixo);
-  if (r.ok) return true;
-  desfazer();
-  toast(T('cr.naoCabe', br(p.pcpFim)), { tipo: 'erro' });
-  renderDetalhe();
-  return false;
-}
-function fimDa(p, i) { const c = Cronograma.calcular(Object.assign({}, p, { checklist: p.checklist.slice() })); return c.itens[i] ? c.itens[i].fim : null; }
-function mudarDias(valor, _b, el) {
-  const p = projetoAtual(), i = Number(el.dataset.arg), it = p && p.checklist[i];
-  if (!it || it.done) return;
-  const antes = it.dias, deFim = fimDa(p, i);
-  it.dias = Math.min(DIAS_MAX_TAREFA, Math.max(0, Math.round(Number(valor)) || 0));
-  el.blur();
-  if (!reajustar(p, i, function () { it.dias = antes; })) return;
-  Projeto.registrarChecklist(p, 'remarcou', it.t, Auth.nomeExibicao(), deFim, fimDa(p, i));
-  aplicar();
-}
-// O técnico muda a data prevista (fim) de uma tarefa: vira a duração dela.
+// O técnico escolhe (ou apaga) a data prevista de uma tarefa; as outras não mudam.
 function mudarFimTarefa(valor, _b, el) {
   const p = projetoAtual(), i = Number(el.dataset.arg), it = p && p.checklist[i];
-  if (!it || it.done || !valor) return;
-  const c = Cronograma.calcular(p), ini = c.itens[i] && c.itens[i].inicio;
+  if (!it || it.done || it.fixo) return;
+  const nova = completarAno(valor || '') || null;
+  if (nova && !dataValida(nova)) { renderDetalhe(); return; }
+  const deFim = (Cronograma.calcular(p).itens[i] || {}).fim || null;
+  if ((deFim || null) === nova) return;
+  Cronograma.fixarDatasAntigas(p);
+  it.prev = nova;
   el.blur();
-  if (!ini || valor < ini) { toast(T('cr.antesDoInicio', br(ini)), { tipo: 'erro' }); renderDetalhe(); return; }
-  if (p.pcpFim && valor > p.pcpFim) { toast(T('cr.naoCabe', br(p.pcpFim)), { tipo: 'erro' }); renderDetalhe(); return; }
-  const antes = it.dias, deFim = c.itens[i].fim;
-  it.dias = Math.min(DIAS_MAX_TAREFA, Math.max(1, Cronograma.duracaoUtil(ini, valor, p.paralisacoes)));
-  if (!reajustar(p, i, function () { it.dias = antes; })) return;
-  Projeto.registrarChecklist(p, 'remarcou', it.t, Auth.nomeExibicao(), deFim, fimDa(p, i));
+  Projeto.registrarChecklist(p, 'remarcou', it.t, Auth.nomeExibicao(), deFim, nova);
+  if (nova && p.pcpFim && nova > p.pcpFim) toast(T('cr.depoisDoFim', br(p.pcpFim)), { tipo: 'erro' });
   aplicar();
 }
 function addItemChecklist() {
   const input = $('detail-checklist-new'), t = input.value.trim().slice(0, 160);
   const p = projetoAtual();
   if (!t || !p) { input.focus(); return; }
-  const dias = Math.min(DIAS_MAX_TAREFA, Math.max(0, Number($('detail-checklist-dias').value) || 0));
+  const data = completarAno($('detail-checklist-data').value || '');
   const pos = $('detail-checklist-pos').value === '' ? p.checklist.length : Math.min(p.checklist.length, Number($('detail-checklist-pos').value));
-  // sem duração: entra com a média das não feitas (o reajuste divide o tempo)
-  const naoFeitas = p.checklist.filter(function (i) { return !i.done; });
-  const media = naoFeitas.length ? Math.max(1, Math.round(naoFeitas.reduce(function (a, i) { return a + (Number(i.dias) || 0); }, 0) / naoFeitas.length)) : 1;
-  p.checklist.splice(pos, 0, { t: t, dias: dias || media, done: false, doneAt: null, obs: '', obsEm: null });
-  if (!reajustar(p, dias ? pos : undefined, function () { p.checklist.splice(pos, 1); })) return;
+  Cronograma.fixarDatasAntigas(p);
+  p.checklist.splice(pos, 0, { t: t, dias: 0, done: false, doneAt: null, obs: '', obsEm: null, prev: dataValida(data) ? data : null });
   Projeto.registrarChecklist(p, 'incluiu', t, Auth.nomeExibicao());
   input.value = '';
-  $('detail-checklist-dias').value = '0';
+  $('detail-checklist-data').value = '';
   aplicar();
   input.focus();
 }
@@ -391,8 +370,8 @@ function removerItem(idx) {
   const id = p.id, copia = JSON.parse(JSON.stringify(it));
   confirmar(T('cr.apagarQ', it.t), { titulo: T('cr.remover'), textoOk: T('btn.excluir'), perigo: true }).then(function (ok) {
     if (!ok || !buscarProjeto(id)) return;
+    Cronograma.fixarDatasAntigas(p);
     p.checklist.splice(i, 1);
-    Projeto.redistribuir(p);
     Projeto.registrarChecklist(p, 'apagou', copia.t, Auth.nomeExibicao());
     aplicar(T('t.tarefaRemovida'));
   });
@@ -481,7 +460,7 @@ registrarAcoes({
   pedirParalisar: function () { Pedidos.pedir(projetoAtual(), 'paralisar'); },
   pedirCancelar: function () { Pedidos.pedir(projetoAtual(), 'cancelar'); },
   abrirReagendar: abrirReagendar, fecharReagendar: fecharReagendar, confirmarReagendar: confirmarReagendar,
-  marcarItem: marcarItem, mudarDias: mudarDias, mudarFimTarefa: mudarFimTarefa, addItemChecklist: addItemChecklist, removerItem: removerItem,
+  marcarItem: marcarItem, mudarFimTarefa: mudarFimTarefa, addItemChecklist: addItemChecklist, removerItem: removerItem,
   abrirObs: abrirObs, salvarObs: function () { salvarObs(false); }, apagarObs: function () { salvarObs(true); },
   fecharObs: function () { fecharModal('modal-obs'); },
   enviarChat: enviarChat

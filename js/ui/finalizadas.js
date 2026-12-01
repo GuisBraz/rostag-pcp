@@ -1,14 +1,15 @@
 /* ---------------------------------------------------------------------------
-   OPs Finalizadas (todos os cargos). Quatro botões — Expedição, Montagem
-   mecânica, Pintura e Sem destino — abrem, em tela cheia, as commessas não
-   finalizadas com peças prontas naquele destino; cada commessa abre a lista
-   das peças (o que está disponível para embarque) e exporta o romaneio
-   (só as disponíveis). Gerência, GP e técnico do projeto dão o destino.
+   Todas as OPs (todos os cargos), em três cartões:
+     - Em andamento: as OPs a programar e as programadas (lista em tela cheia)
+     - Finalizadas: as commessas não finalizadas com peças prontas; cada uma
+       abre a lista das peças, com o destino (filtro por destino) e o romaneio
+       do que está à vista. Gerência, GP e técnico do projeto dão o destino.
+     - RNC: as OPs não conformes
 --------------------------------------------------------------------------- */
 import { estado, buscarProjeto, opVisivel } from '../estado.js';
 import * as Prog from '../dominio/programacao.js';
 import './listaOps.js';
-import { esc, br, hoje, dataHora, numeroBr } from '../nucleo/fmt.js';
+import { esc, br, hoje, numeroBr } from '../nucleo/fmt.js';
 import { T } from '../i18n/index.js';
 import * as Fin from '../dominio/finalizadas.js';
 import * as Projeto from '../dominio/projeto.js';
@@ -20,8 +21,8 @@ import { toast } from './toast.js';
 import { avisoErro } from './app.js';
 import { garantirXlsx } from './bibliotecas.js';
 
-const ICONE = { expedicao: '🚚', montagem: '🔧', pintura: '🎨', decapagem: '🧪', servicoExterno: '🏭', semDestino: '❔' };
-let aberto = { grupo: null, projetoId: null };
+const ICONE = { expedicao: '🚚', montagem: '🔧', pintura: '🎨', servicoExterno: '🏭', semDestino: '❔', todas: '✅' };
+let aberto = { grupo: null, projetoId: null, destino: '' };
 
 // Só projetos em andamento (concluído, cancelado ou excluído some).
 function projetoAberto(pid) { const p = buscarProjeto(pid); return p ? Projeto.aberto(p) : !estado.leProjetos; }
@@ -41,32 +42,25 @@ export function renderFinalizadas() {
   // OPs em andamento e em RNC (dos projetos em andamento)
   const fila = Prog.opsNaFila(estado.maquinas);
   const vivas = estado.ops.filter(opVisivel).map(function (o) { return Prog.situacao(o, o.area === 'usinagem' && fila.has(o.id)); });
-  const nAndamento = vivas.filter(function (s) { return s === 'emAberto' || s === 'programada' || s === 'baixaCq'; }).length;
+  const nAProgramar = vivas.filter(function (s) { return s === 'emAberto'; }).length;
+  const nProgramadas = vivas.filter(function (s) { return s === 'programada' || s === 'baixaCq'; }).length;
   const nRnc = vivas.filter(function (s) { return s === 'rnc'; }).length;
-  $('fin-botoes').innerHTML = [['andamento', '⚙', nAndamento, 'fin.ops'], ['rnc', '⚠', nRnc, 'fin.ops']].map(function (x) {
-    return '<button type="button" class="card fin-botao fin-' + x[0] + '" data-acao="abrirListaOpsGrupo" data-arg="' + x[0] + '">' +
-      '<span class="fin-icone" aria-hidden="true">' + x[1] + '</span><span class="fin-rot">' + esc(T('fin.g.' + x[0])) + '</span>' +
-      '<span class="fin-n">' + x[2] + '</span><span class="hint-txt">' + esc(T(x[3])) + '</span></button>';
-  }).join('') + Fin.GRUPOS.map(function (g) {
-    return '<button type="button" class="card fin-botao fin-' + g + '" data-acao="abrirFinGrupo" data-arg="' + g + '">' +
-      '<span class="fin-icone" aria-hidden="true">' + ICONE[g] + '</span><span class="fin-rot">' + esc(T('fin.g.' + g)) + '</span>' +
-      '<span class="fin-n">' + c[g] + '</span><span class="hint-txt">' + esc(T('fin.pecasProntas')) + '</span></button>';
-  }).join('');
-  const recentes = lista.filter(function (p) { return p.pronta && projetoAberto(p.projetoId); })
-    .sort(function (a, b) { return String(b.finalizadaEm || '').localeCompare(String(a.finalizadaEm || '')); }).slice(0, 30);
-  $('fin-recentes').innerHTML = recentes.length ? '<div class="table-wrap"><table class="ord-tab"><thead><tr><th>' + esc(T('fab.cCommessa')) + '</th><th>' +
-    esc(T('fab.cDesenho')) + '</th><th>' + esc(T('fab.cDescricao')) + '</th><th class="num">' + esc(T('fab.cQtd')) + '</th><th>' + esc(T('fin.destino')) + '</th><th>' + esc(T('fin.finalizadaEm')) + '</th></tr></thead><tbody>' +
-    recentes.map(function (p) {
-      return '<tr><td class="mono">' + esc(p.commessa) + '</td><td class="mono">' + esc(p.desenho) + (p.posicao ? ' · ' + esc(p.posicao) : '') + '</td><td>' + esc(p.descricao || '—') + '</td>' +
-        '<td class="num">' + numeroBr(p.qtd) + '</td><td>' + ICONE[Fin.grupo(p)] + ' ' + esc(T('fin.g.' + Fin.grupo(p))) + '</td><td>' + esc(dataHora(p.finalizadaEm)) + '</td></tr>';
-    }).join('') + '</tbody></table></div>' : '<div class="empty-state">' + esc(T('fin.vazio')) + '</div>';
+  const cartao = function (classe, acao, arg, icone, rotulo, n, dica) {
+    return '<button type="button" class="card fin-botao fin-' + classe + '" data-acao="' + acao + '" data-arg="' + arg + '">' +
+      '<span class="fin-icone" aria-hidden="true">' + icone + '</span><span class="fin-rot">' + esc(rotulo) + '</span>' +
+      '<span class="fin-n">' + n + '</span><span class="hint-txt">' + esc(dica) + '</span></button>';
+  };
+  $('fin-botoes').innerHTML =
+    cartao('andamento', 'abrirListaOpsGrupo', 'andamento', '⚙', T('fin.g.andamento'), nAProgramar + nProgramadas, T('fin.andamentoDica', nAProgramar, nProgramadas)) +
+    cartao('todas', 'abrirFinGrupo', Fin.TODAS, ICONE.todas, T('fin.g.todas'), c.todas, T('fin.pecasProntas')) +
+    cartao('rnc', 'abrirListaOpsGrupo', 'rnc', '⚠', T('fin.g.rnc'), nRnc, T('fin.ops'));
   renderJanelas();
 }
 
 /* --------------------------------------------------------- tela cheia 1 */
 function abrirGrupo(g) {
-  if (Fin.GRUPOS.indexOf(g) < 0) return;
-  aberto = { grupo: g, projetoId: null };
+  if (g !== Fin.TODAS && Fin.GRUPOS.indexOf(g) < 0) return;
+  aberto = { grupo: g, projetoId: null, destino: '' };
   renderCommessas();
   abrirModal('modal-fin-commessas', { aoFechar: function () { aberto.grupo = null; } });
 }
@@ -88,27 +82,53 @@ function renderCommessas() {
 /* --------------------------------------------------------- tela cheia 2 */
 function abrirCommessa(pid) {
   aberto.projetoId = pid;
+  aberto.destino = '';
   renderItens();
   abrirModal('modal-fin-itens', { aoFechar: function () { aberto.projetoId = null; } });
 }
-function itensAtuais() { return Fin.itensDaCommessa(pecasAtuais(), aberto.projetoId, aberto.grupo); }
+// Nome do que está à vista: o destino escolhido ou "Finalizadas"
+function nomeAtual() {
+  const g = aberto.grupo === Fin.TODAS ? (aberto.destino || Fin.TODAS) : aberto.grupo;
+  return T('fin.g.' + g);
+}
+// Peças da commessa; na tela Finalizadas, o filtro de destino ('' = todas as peças)
+function itensAtuais() {
+  const l = Fin.itensDaCommessa(pecasAtuais(), aberto.projetoId, aberto.grupo);
+  if (aberto.grupo !== Fin.TODAS || !aberto.destino) return l;
+  return l.filter(function (i) { return i.pronta && Fin.grupo(i) === aberto.destino; });
+}
 function renderItens() {
   const g = aberto.grupo, pid = aberto.projetoId;
   if (!g || !pid) return;
+  const todas = g === Fin.TODAS;
   const itens = itensAtuais();
   const p = buscarProjeto(pid), i0 = itens[0] || {};
   const destinar = podeDestinar(pid);
   const disp = itens.filter(function (i) { return i.situacao === 'disponivel'; });
-  $('fini-titulo').textContent = T('fin.itensTit', (p && p.commessa) || i0.commessa || '', T('fin.g.' + g));
+  // filtro por destino (só na tela Finalizadas), com quantas peças prontas há em cada um
+  const doProjeto = Fin.itensDaCommessa(pecasAtuais(), pid, g).filter(function (i) { return i.pronta; });
+  $('fini-destinos').hidden = !todas;
+  if (todas) {
+    $('fini-destinos').innerHTML = [''].concat(Fin.GRUPOS).map(function (d) {
+      const n = d ? doProjeto.filter(function (i) { return Fin.grupo(i) === d; }).length : doProjeto.length;
+      const ativo = aberto.destino === d;
+      return '<button type="button" role="tab" aria-selected="' + ativo + '" class="' + (ativo ? 'ativa' : '') + '" data-acao="filtroFinDestino" data-arg="' + d + '">' +
+        (d ? ICONE[d] + ' ' : '') + esc(d ? T('fin.g.' + d) : T('ord.todas')) + '<b>' + n + '</b></button>';
+    }).join('');
+  }
+  const nomeGrupo = nomeAtual();
+  $('fini-titulo').textContent = T('fin.itensTit', (p && p.commessa) || i0.commessa || '', nomeGrupo);
   $('fini-sub').textContent = [(p && p.descricao) || i0.descricaoProjeto, (p && p.cliente) || i0.cliente].filter(Boolean).join(' · ');
-  $('fini-resumo').textContent = T(g === 'semDestino' ? 'fin.resumoSem' : 'fin.resumo', disp.length, itens.length);
-  $('fini-romaneio').hidden = g === 'semDestino';
+  $('fini-resumo').textContent = T(g === 'semDestino' || aberto.destino === 'semDestino' ? 'fin.resumoSem' : 'fin.resumo', disp.length, itens.length);
+  $('fini-romaneio').hidden = g === 'semDestino' || aberto.destino === 'semDestino';
   $('fini-romaneio').disabled = !disp.length;
+  const colDestino = destinar || todas;
   $('fini-lista').innerHTML = '<div class="table-wrap"><table class="ord-tab fin-tab"><thead><tr><th>' + esc(T('fab.cDesenho')) + '</th><th>' + esc(T('fab.cPos')) + '</th><th>' +
     esc(T('fab.cDescricao')) + '</th><th>OP</th><th class="num">' + esc(T('fab.cQtd')) + '</th><th class="num">' + esc(T('fab.cPeso')) + '</th><th>' + esc(T('fab.cSituacao')) + '</th>' +
-    (destinar ? '<th>' + esc(T('fin.destino')) + '</th>' : '') + '</tr></thead><tbody>' +
+    (colDestino ? '<th>' + esc(T('fin.destino')) + '</th>' : '') + '</tr></thead><tbody>' +
     itens.map(function (i) {
-      const sitTxt = i.situacao === 'outroDestino' ? T('fin.sit.outroDestino', T('fin.g.' + Fin.grupo(i))) : T('fin.sit.' + (g === 'semDestino' && i.situacao === 'disponivel' ? 'semDestino' : i.situacao));
+      const sitTxt = todas ? T(i.pronta ? 'fin.sit.pronta' : 'fin.sit.emProducao')
+        : i.situacao === 'outroDestino' ? T('fin.sit.outroDestino', T('fin.g.' + Fin.grupo(i))) : T('fin.sit.' + (g === 'semDestino' && i.situacao === 'disponivel' ? 'semDestino' : i.situacao));
       const nums = i.ops.filter(function (o) { return o.status !== 'morta'; }).map(function (o) { return o.numero; }).join(' / ');
       let acao = '';
       if (destinar && i.pronta) {
@@ -117,7 +137,7 @@ function renderItens() {
           return '<button type="button" class="btn btn-mini ' + (atual ? 'btn-primary' : 'btn-outline') + '" data-acao="destinarPeca" data-arg="' + esc(i.id) + '" data-arg2="' + d + '"' + (atual && i.destinoGravado ? ' disabled' : '') + '>' +
             ICONE[d] + ' ' + esc(T('fin.g.' + d)) + '</button>';
         }).join('') + '</td>';
-      } else if (destinar) acao = '<td></td>';
+      } else if (colDestino) acao = '<td>' + (i.pronta ? ICONE[Fin.grupo(i)] + ' ' + esc(T('fin.g.' + Fin.grupo(i))) : '') + '</td>';
       return '<tr class="fin-' + i.situacao + '"><td class="mono">' + esc(i.desenho) + '</td><td>' + esc(i.posicao || '—') + '</td><td>' + esc(i.descricao || '—') + '</td>' +
         '<td class="mono">' + esc(nums) + '</td><td class="num">' + numeroBr(i.qtd) + '</td><td class="num">' + numeroBr(i.pesoTotal) + '</td>' +
         '<td><span class="pill-fin fin-sit-' + esc(i.situacao) + '">' + esc(sitTxt) + '</span></td>' + acao + '</tr>';
@@ -141,7 +161,7 @@ function exportarRomaneio(_a, _b, btn) {
   const commessa = (p && p.commessa) || i0.commessa || '';
   comBotaoOcupado(btn, garantirXlsx().then(function (XLSX) {
     const aoa = [
-      [T('fin.romTitulo', T('fin.g.' + g).toUpperCase())],
+      [T('fin.romTitulo', nomeAtual().toUpperCase())],
       [T('fab.cCommessa'), commessa],
       [T('fin.romCliente'), (p && p.cliente) || i0.cliente || ''],
       [T('fin.romProjeto'), (p && p.descricao) || i0.descricaoProjeto || ''],
@@ -156,7 +176,7 @@ function exportarRomaneio(_a, _b, btn) {
     ws['!cols'] = [{ wch: 6 }, { wch: 16 }, { wch: 9 }, { wch: 40 }, { wch: 14 }, { wch: 26 }, { wch: 8 }, { wch: 14 }, { wch: 14 }];
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, ws, 'ROMANEIO');
-    XLSX.writeFile(wb, ('ROMANEIO - ' + commessa + ' - ' + T('fin.g.' + g)).replace(/[\\/:*?"<>|]+/g, '-') + '.xlsx');
+    XLSX.writeFile(wb, ('ROMANEIO - ' + commessa + ' - ' + nomeAtual()).replace(/[\\/:*?"<>|]+/g, '-') + '.xlsx');
     toast(T('fin.romaneioOk', r.linhas.length));
   }).catch(function (e) { console.warn(e); toast(T('av.erroBaixar'), { tipo: 'erro' }); }));
 }
@@ -172,6 +192,7 @@ function destinar(pecaId, destino, btn) {
 registrarAcoes({
   abrirFinGrupo: abrirGrupo,
   abrirFinCommessa: abrirCommessa,
+  filtroFinDestino: function (d) { aberto.destino = Fin.GRUPOS.indexOf(d) >= 0 ? d : ''; renderItens(); },
   exportarRomaneio: exportarRomaneio,
   destinarPeca: function (id, destino, btn) { destinar(id, destino, btn); }
 });

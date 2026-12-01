@@ -357,13 +357,13 @@
       <div class="ger-areas tec-areas" id="tec-areas"></div>
       <div class="card panel-pad" id="tec-checklist-card" hidden>
         <div class="panel-title" data-i18n="cr.titulo">Cronograma do PCP</div>
-        <div class="panel-note" data-i18n="cr.nota">Cada tarefa começa quando a anterior termina.</div>
+        <div class="panel-note" data-i18n="cr.nota">O técnico escolhe a data prevista de cada tarefa. 📌 SC chapas segue a Emissão de SC MP do cadastro.</div>
         <div class="checklist-progress">
           <div class="bar"><div id="detail-progress-bar" style="width:0%"></div></div>
           <span class="pct" id="detail-progress-pct">0%</span>
         </div>
         <div class="crono-head">
-          <span></span><span data-i18n="cr.tarefa">TAREFA</span><span style="text-align:center" data-i18n="cr.dias">DIAS</span>
+          <span></span><span data-i18n="cr.tarefa">TAREFA</span>
           <span style="text-align:right" data-i18n="cr.previsto">PREVISTO</span><span class="col-real" style="text-align:right" data-i18n="cr.realizado">REALIZADO</span><span style="text-align:center" data-i18n="cr.obs">OBS.</span><span></span>
         </div>
         <div id="detail-checklist"></div>
@@ -372,10 +372,10 @@
         <div class="detail-actions-print-hide crono-nova">
           <input id="detail-checklist-new" data-i18n-ph="cr.novaTarefa" placeholder="Nova tarefa..." data-enter="addItemChecklist">
           <select id="detail-checklist-pos" data-i18n-title="cr.posicao" title="Onde entra"></select>
-          <input id="detail-checklist-dias" type="number" min="0" max="90" value="0" data-i18n-title="cr.duracaoNova" title="Duração em dias (0 = o site divide)">
+          <input id="detail-checklist-data" type="date" data-i18n-title="cr.dataNova" title="Data prevista (pode deixar em branco)">
           <button type="button" class="btn btn-outline" data-acao="addItemChecklist" data-i18n="cr.adicionar">+ Adicionar</button>
         </div>
-        <div class="hint-txt crono-dica" data-i18n="cr.dicaReajuste">Incluir, apagar ou remarcar uma tarefa reajusta as não feitas para terminar no fim do PCP.</div>
+        <div class="hint-txt crono-dica" data-i18n="cr.dicaDatas">Tarefa sem data não gera alerta. Mudar a data de uma tarefa não mexe nas outras.</div>
         <details class="hist-box"><summary data-i18n="d.historicoTit">Histórico</summary><div class="hist" id="detail-hist"></div></details>
       </div>
       </div>
@@ -535,11 +535,6 @@
 <!-- ==================== OPs FINALIZADAS ==================== -->
 <div class="tabpanel" id="tab-finalizadas">
   <div class="fin-botoes" id="fin-botoes"></div>
-  <div class="card panel-pad">
-    <div class="panel-title" data-i18n="fin.recentes">Finalizadas recentemente</div>
-    <div class="panel-note" data-i18n="fin.recentesNota">Peças prontas (todas as OPs finalizadas pelo programador) de projetos em andamento.</div>
-    <div id="fin-recentes"></div>
-  </div>
 </div>
 
 <!-- ==================== RNC ==================== -->
@@ -808,9 +803,9 @@
             <div class="fm-card-tit"><span class="proc-ico">📋</span><span data-i18n="fm.planejamento">Planejamento</span></div>
             <div class="fm-ln fm-ln-cab" aria-hidden="true"><span></span><span data-i18n="fm.inicio">INÍCIO</span><span data-i18n="fm.fim">FIM</span></div>
             <div class="fm-ln"><label class="fm-rot" for="f-pcpInicio" data-i18n="proc.pcp">PCP</label><input id="f-pcpInicio" type="date"><input id="f-pcpFim" type="date" aria-label="PCP — fim"></div>
-            <div class="fm-ln"><label class="fm-rot" for="f-scMp"><span data-i18n="fm.scMp">Emissão de SC MP</span><small data-i18n="fm.scMpNota">fixa a tarefa "SC chapas" do checklist</small></label><input id="f-scMp" type="date"></div>
+            <div class="fm-ln"><label class="fm-rot" for="f-scMp"><span data-i18n="fm.scMp">Emissão de SC MP</span><small data-i18n="fm.scMpNota">data travada da tarefa "SC chapas" no checklist do PCP</small></label><input id="f-scMp" type="date"></div>
             <div class="fm-sep"></div>
-            <div class="fm-ln"><label class="fm-rot" for="f-pcMp"><span data-i18n="fm.comprasPc">🛒 Compras · Emissão de PC MP</span><small data-i18n="fm.pcMpNota">marco no Cronograma de planejamento</small></label><input id="f-pcMp" type="date"></div>
+            <div class="fm-ln"><label class="fm-rot" for="f-entregaMp"><span data-i18n="fm.comprasEntrega">🛒 Compras · Previsão de entrega de MP</span><small data-i18n="fm.entregaMpNota">entra no Cronograma de planejamento</small></label><input id="f-entregaMp" type="date"></div>
           </section>
           <div class="fm-cards-proc" id="fm-proc-linhas"></div>
           <section class="fm-card">
@@ -976,6 +971,31 @@
       <div class="hint esp-resumo" id="esp-resumo"></div>
       <div id="esp-corpo"></div>
       <div class="hint-txt esp-rodape" id="esp-rodape"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== FINALIZADAS: COMMESSAS E PEÇAS ==================== -->
+<div class="modal-overlay tela-cheia" id="modal-fin-commessas" role="dialog" aria-modal="true" aria-labelledby="finc-titulo">
+  <div class="modal-box">
+    <div class="modal-header">
+      <div><h2 id="finc-titulo">—</h2><div class="hint-txt" id="finc-sub"></div></div>
+      <button type="button" class="modal-close" data-acao="fecharModal" data-arg="modal-fin-commessas" data-i18n-title="btn.fechar" aria-label="Fechar">✕</button>
+    </div>
+    <div class="modal-body"><div class="fin-commessas" id="finc-lista"></div></div>
+  </div>
+</div>
+<div class="modal-overlay tela-cheia" id="modal-fin-itens" role="dialog" aria-modal="true" aria-labelledby="fini-titulo">
+  <div class="modal-box">
+    <div class="modal-header">
+      <div><h2 id="fini-titulo">—</h2><div class="hint-txt" id="fini-sub"></div></div>
+      <button type="button" class="modal-close" data-acao="fecharModal" data-arg="modal-fin-itens" data-i18n-title="btn.fechar" aria-label="Fechar">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="fab-visoes fin-destinos-filtro" id="fini-destinos" role="tablist"></div>
+      <div class="fin-itens-topo"><span class="hint" id="fini-resumo"></span>
+        <button type="button" class="btn btn-primary" id="fini-romaneio" data-acao="exportarRomaneio" data-i18n="fin.romaneio">⭳ Exportar romaneio</button></div>
+      <div id="fini-lista"></div>
     </div>
   </div>
 </div>

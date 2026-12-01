@@ -8,7 +8,12 @@
      data-submit="nome"                               → submit de formulário
      data-enter="nome"                                → Enter num campo
    Elementos com role="button" também respondem a Enter e Espaço.
+
+   Campos de data (todos do site): ano com 1 ou 2 números vira 20xx ao sair do
+   campo (26 → 2026). Enquanto o ano está pela metade (0002, 0020, 0202…) o
+   "change" não passa adiante; ao sair, o campo avisa a mudança uma vez só.
 --------------------------------------------------------------------------- */
+import { completarAno } from '../nucleo/fmt.js';
 
 export function $(id) { return document.getElementById(id); }
 export function $$(sel, raiz) { return Array.prototype.slice.call((raiz || document).querySelectorAll(sel)); }
@@ -35,7 +40,33 @@ function executar(nome, el, ev, valor) {
   } catch (e) { console.error(nome, e); }
 }
 
+const ANO_PELA_METADE = /^0\d{3}-/;
+function ehData(el) { return el && el.tagName === 'INPUT' && el.type === 'date'; }
+function iniciarDatas() {
+  document.addEventListener('change', function (ev) {
+    const el = ev.target;
+    if (!ehData(el) || el.dataset.anoAvisar === '1' || !ANO_PELA_METADE.test(el.value)) return;
+    ev.stopImmediatePropagation();
+    el.dataset.anoPendente = '1';
+  }, true);
+  document.addEventListener('focusout', function (ev) {
+    const el = ev.target;
+    if (!ehData(el)) return;
+    const novo = completarAno(el.value);
+    const mudou = novo !== el.value;
+    if (mudou) el.value = novo;
+    if (!mudou && el.dataset.anoPendente !== '1') return;
+    delete el.dataset.anoPendente;
+    el.dataset.anoAvisar = '1';
+    try {
+      el.dispatchEvent(new Event('input', { bubbles: true }));
+      el.dispatchEvent(new Event('change', { bubbles: true }));
+    } finally { delete el.dataset.anoAvisar; }
+  }, true);
+}
+
 export function iniciarDespachante() {
+  iniciarDatas();
   document.addEventListener('click', function (ev) {
     const el = ev.target.closest('[data-acao]');
     if (!el || el.disabled) return;

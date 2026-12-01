@@ -23,6 +23,14 @@ export function dataValida(s) {
   if (typeof s !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(s)) return false;
   return iso(parse(s)) === s;
 }
+// Ano digitado com 1 ou 2 números num campo de data ("0026-12-02") vira 20xx
+// ("2026-12-02"); o resto volta como veio.
+export function completarAno(s) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(typeof s === 'string' ? s : '');
+  if (!m) return s;
+  const a = Number(m[1]);
+  return a >= 1 && a <= 99 ? (2000 + a) + '-' + m[2] + '-' + m[3] : s;
+}
 
 // Formato de data segue o idioma: dd/mm/aaaa no português, mm/dd/aaaa no inglês.
 export function br(s) {

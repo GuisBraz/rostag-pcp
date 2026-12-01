@@ -27,7 +27,10 @@ import { naFila, pillSituacao, classeAtraso } from './opDetalhe.js';
 const SITUACOES = ['todas', 'emAberto', 'programada', 'rnc', 'encerrada'];
 const ORDEM_SIT = { emAberto: 0, programada: 1, baixaCq: 2, rnc: 3, encerrada: 4, morta: 5 };
 const ALERTAS = ['semRoteiro', 'foraPlanilha'];
+// "Em andamento": a programar (emAberto) e programadas (inclui as que aguardam a baixa do CQ)
 const GRUPOS = { andamento: ['emAberto', 'programada'], rnc: ['rnc'] };
+const DO_GRUPO = { baixaCq: 'programada' };
+const ROTULO_GRUPO = { emAberto: 'lops.aProgramar', programada: 'lops.programadas' };
 const ICONES = { pintura: '🎨', servicoExterno: '🚚', ttat: '🔥', oxidacao: '⚫' };
 let aberta = null;   // { projetoId, grupo, sit, alerta, area, projeto, busca, planilha }
 let ordem = { campo: 'numero', dir: 1 };   // vale entre aberturas, como no Explorer
@@ -112,7 +115,9 @@ function colunas(sit) {
 export function render() {
   if (!aberta || !$('modal-lista-ops').classList.contains('open')) return;
   const fila = naFila();
-  const sit = function (o) { return Prog.situacao(o, o.area === 'usinagem' && fila.has(o.id)); };
+  const sitOp = function (o) { return Prog.situacao(o, o.area === 'usinagem' && fila.has(o.id)); };
+  // na lista "Em andamento", a baixa do CQ conta como programada
+  const sit = aberta.grupo === 'andamento' ? function (o) { const s = sitOp(o); return DO_GRUPO[s] || s; } : sitOp;
   const p = aberta.projetoId ? buscarProjeto(aberta.projetoId) : null;
   // o CQ não carrega os projetos: o nome vem da própria OP
   const op0 = aberta.projetoId && !p ? estado.ops.find(function (o) { return o.projetoId === aberta.projetoId; }) : null;
@@ -151,7 +156,7 @@ export function render() {
     const n = k === 'todas' ? base.length : base.filter(function (o) { return sit(o) === k; }).length;
     const ativo = aberta.sit === k && !aberta.alerta;
     return '<button type="button" role="tab" aria-selected="' + ativo + '" class="' + (ativo ? 'ativa' : '') + '" data-acao="filtroListaOps" data-arg="' + k + '">' +
-      esc(T(k === 'todas' ? 'ord.todas' : 'prog.sit.' + k)) + '<b>' + n + '</b></button>';
+      esc(T(k === 'todas' ? 'ord.todas' : (aberta.grupo === 'andamento' && ROTULO_GRUPO[k]) || 'prog.sit.' + k)) + '<b>' + n + '</b></button>';
   }).join('') + (aberta.projetoId ? ALERTAS.map(function (k) {
     const n = base.filter(testaAlerta[k]).length;
     const ativo = aberta.alerta === k;

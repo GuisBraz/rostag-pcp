@@ -97,7 +97,11 @@ test('peças finalizadas, destino, commessas e romaneio', () => {
   assert.deepEqual([por('D3').pronta, por('D3').destino, por('D3').destinoGravado], [true, 'pintura', null]);
   assert.equal(Fin.grupo(por('D4')), 'semDestino');
   const aberto = function (pid) { return pid !== 'p9'; };
-  assert.deepEqual(Fin.contagem(lista, aberto), { expedicao: 1, montagem: 0, pintura: 1, decapagem: 0, servicoExterno: 0, semDestino: 1 });
+  assert.deepEqual(Fin.contagem(lista, aberto), { expedicao: 1, montagem: 0, pintura: 1, servicoExterno: 0, semDestino: 1, todas: 3 });
+  // tela Finalizadas: todas as peças prontas, de qualquer destino
+  assert.deepEqual(Fin.commessas(lista, Fin.TODAS, aberto).map(function (c) { return [c.commessa, c.prontas, c.total]; }), [['C1', 3, 4]]);
+  assert.deepEqual(Fin.itensDaCommessa(lista, 'p1', Fin.TODAS).map(function (i) { return i.desenho + ':' + i.situacao; }),
+    ['D1:disponivel', 'D3:disponivel', 'D4:disponivel', 'D2:emProducao']);
   assert.deepEqual(Fin.commessas(lista, 'expedicao', aberto).map(function (c) { return [c.commessa, c.prontas, c.total]; }), [['C1', 1, 4]]);
   const itens = Fin.itensDaCommessa(lista, 'p1', 'expedicao');
   assert.deepEqual(itens.map(function (i) { return i.desenho + ':' + i.situacao; }), ['D1:disponivel', 'D2:emProducao', 'D3:outroDestino', 'D4:outroDestino']);
