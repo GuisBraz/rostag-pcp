@@ -17,6 +17,7 @@
    (tempo fixo, tipo 2: setup + tempo padrão).
 --------------------------------------------------------------------------- */
 import { chaveOp, commessaBase } from '../../js/dominio/planilha.js';
+import { CHECKLIST_PADRAO } from '../../js/dominio/constantes.js';
 
 export const ORIGEM = 'protheus';
 const cod = (x) => String(x == null ? '' : x).trim();
@@ -75,18 +76,53 @@ export function converter(entrada, cfg) {
 // Assinatura do que veio do Protheus: grava só quando muda.
 export function assinatura(o) { return JSON.stringify([o.area, o.commessa, o.operacoes, o.campos]); }
 
+// Projeto criado pelo leitor para a commessa que ainda não existe no PCP: só o
+// básico, "aguardando cronograma", sem GP nem técnico (a Gerência completa).
+// Entrega estimada: o maior fim previsto das OPs dela.
+export function projetoNovo(commessa, entrega, checklistItens, agora) {
+  const id = 'pth-' + (commessaBase(commessa) || 'x').toLowerCase().replace(/[^a-z0-9-]/g, '').slice(0, 40);
+  const nomes = (Array.isArray(checklistItens) && checklistItens.length ? checklistItens.map((i) => i && i.t) : CHECKLIST_PADRAO).filter(Boolean);
+  return { id, dados: {
+    commessa, cliente: '—', descricao: 'Commessa ' + commessa + ' (criado pelo Protheus)', om: '', tipoServico: '',
+    dataSolicitacao: agora.slice(0, 10), pcpInicio: null, pcpFim: null, prodInicio: null, prodFim: null, entrega: entrega || null,
+    status: 'ativo', concluidoEm: null, canceladoEm: null, reagendamentos: [], paralisacoes: [],
+    checklist: nomes.map((t) => ({ t: String(t).slice(0, 160), dias: 0, done: false, doneAt: null, obs: '', obsEm: null, prev: null })),
+    gp: '—', gpUid: null, tecnico: '', responsavelUid: null, cronogramaDefinido: false,
+    criadoPor: 'Protheus', origem: ORIGEM, criadoEm: agora
+  } };
+}
+
 /**
  * Plano de gravação: o que criar e atualizar no banco do PCP.
  *   lidas:    resultado de converter()
  *   projetos: [{ id, commessa, cliente, descricao, gpUid, responsavelUid, status }] da equipe
  *   existentes: [{ id, ...op }] OPs da equipe
  *   agora:    ISO
- * Devolve { criar: [{id, dados}], atualizar: [{id, dados}], semProjeto: [{commessa, ops}], semCommessa, porArea }
+ *   opcoes:   { criarProjetos: bool, checklist: itens padrão da equipe }
+ * Devolve { criar, atualizar, projetosNovos: [{id, dados}], semProjeto: [{commessa, ops}], semCommessa, porArea }
  */
-export function planejar(lidas, projetos, existentes, agora) {
+export function planejar(lidas, projetos, existentes, agora, opcoes) {
+  opcoes = opcoes || {};
   const abertos = (projetos || []).filter((p) => !p.status || p.status === 'ativo' || p.status === 'paralisado');
   const projetoDa = {};
   abertos.forEach((p) => { const k = commessaBase(p.commessa); if (k) (projetoDa[k] = projetoDa[k] || []).push(p); });
+  // commessa que existe só em projeto concluído/cancelado: não recria
+  const fechadas = new Set((projetos || []).filter((p) => abertos.indexOf(p) < 0).map((p) => commessaBase(p.commessa)));
+  const projetosNovos = [];
+  if (opcoes.criarProjetos) {
+    const fim = {};
+    lidas.ops.forEach((o) => {
+      const k = commessaBase(o.commessa);
+      if (!k || projetoDa[k] || fechadas.has(k)) return;
+      const f = o.campos.fimPrev;
+      if (!(k in fim) || (f && (!fim[k].f || f > fim[k].f))) fim[k] = { c: o.commessa, f: f || (fim[k] && fim[k].f) || null };
+    });
+    Object.keys(fim).sort().forEach((k) => {
+      const n = projetoNovo(fim[k].c, fim[k].f, opcoes.checklist, agora);
+      projetosNovos.push(n);
+      projetoDa[k] = [Object.assign({ id: n.id }, n.dados)];
+    });
+  }
   const existentesPor = {};
   (existentes || []).forEach((e) => { const k = e.projetoId + '|' + chaveOp(e.numero); (existentesPor[k] = existentesPor[k] || []).push(e); });
   const criar = [], atualizar = [], sem = {};
@@ -129,7 +165,7 @@ export function planejar(lidas, projetos, existentes, agora) {
     atualizar.push({ id: e.id, dados: { pth: Object.assign({}, e.pth, { excluida: true, em: agora }), atualizadoEm: agora } });
   });
   const semProjeto = Object.keys(sem).sort().map((c) => ({ commessa: c, ops: sem[c] }));
-  return { criar, atualizar, semProjeto, semCommessa, porArea };
+  return { criar, atualizar, projetosNovos, semProjeto, semCommessa, porArea };
 }
 
 // Máquinas que faltam na Carga Máquina (pelo nome): [{ id, dados }]

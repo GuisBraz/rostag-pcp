@@ -109,8 +109,12 @@ test('leitura completa: grava OPs, máquinas e a situação; erro de leitura fic
   fs.writeFileSync(arq, JSON.stringify(Object.assign({ filial: '01', desde: '20261101' }, cfg)));
   const s = await lerUmaVez({ motor, banco, arqConfig: arq, ler: async () => entrada, agora: '2026-12-01T10:00:00' });
   assert.equal(s.ok, true);
-  assert.deepEqual([s.criadas, s.caldeiraria, s.usinagem, s.semCommessa], [2, 1, 1, 1]);
-  assert.equal(banco.listar('equipes/eq1/ops').length, 2);
+  // 2025-999 não tinha projeto: o leitor cria o projeto e a OP entra nele
+  assert.deepEqual([s.criadas, s.caldeiraria, s.usinagem, s.semCommessa, s.projetosCriados, s.semProjeto.length], [3, 1, 2, 1, 1, 0]);
+  assert.equal(banco.listar('equipes/eq1/ops').length, 3);
+  const novo = banco.ler('equipes/eq1/projetos/pth-2025999').dados;
+  assert.deepEqual([novo.commessa, novo.origem, novo.gpUid, novo.cronogramaDefinido, novo.entrega, novo.status], ['2025-999', 'protheus', null, false, '2026-12-12', 'ativo']);
+  assert.ok(novo.checklist.length > 0 && novo.checklist.every((i) => i.prev === null));
   assert.deepEqual(banco.listar('equipes/eq1/maquinas').map(([, r]) => r.dados.nome).sort(), ['SAN ROCCO', 'SERRA', 'TORNO TAUNOS']);
   assert.equal(banco.ler('equipes/eq1/config/protheus').dados.ultimaOk, '2026-12-01T10:00:00');
   // segunda leitura igual: nada novo
@@ -123,6 +127,17 @@ test('leitura completa: grava OPs, máquinas e a situação; erro de leitura fic
   assert.equal(s3.ultimaOk, '2026-12-01T10:05:00');
   banco.fechar();
   fs.rmSync(pasta, { recursive: true, force: true });
+});
+
+test('projeto criado só para commessa que não existe; concluído não é recriado', () => {
+  const lidas = converter(entrada, cfg);
+  const p = planejar(lidas, projetos, [], '2026-12-01T10:00', { criarProjetos: true });
+  assert.deepEqual(p.projetosNovos.map((x) => x.dados.commessa), ['2025-999']);
+  assert.equal(p.criar.find((c) => c.dados.numero === '02139901001').dados.projetoId, 'pth-2025999');
+  const fechado = [{ id: 'pz', commessa: '2025-999', status: 'concluido' }];
+  const q = planejar(lidas, projetos.concat(fechado), [], 'agora', { criarProjetos: true });
+  assert.equal(q.projetosNovos.length, 0);
+  assert.deepEqual(q.semProjeto, [{ commessa: '2025-999', ops: 1 }]);
 });
 
 test('máquinas da lista que faltam são criadas uma vez, pelo nome', () => {

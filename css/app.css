@@ -1336,6 +1336,7 @@ span.tar-check { border: 1.5px solid var(--line); border-radius: 4px; cursor: de
 .cm-tab th { padding: 9px 7px; }
 .cm-tab td { padding: 6px 7px; }
 .cm-tab td.cm-txt { white-space: normal; min-width: 90px; line-height: 1.3; }
+.tag-protheus { display: inline-block; margin-left: 6px; font-size: 9.5px; font-weight: 700; letter-spacing: .04em; color: var(--amber-ink); border: 1px solid currentColor; border-radius: 4px; padding: 0 4px; vertical-align: 1px; }
 .pth-situacao { font-size: 12px; color: var(--ink-dim); background: var(--bg-panel-alt); border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; margin: 0 0 10px; }
 .pth-situacao[hidden] { display: none; }
 .pth-situacao.pth-erro { color: var(--rust); border-color: var(--rust); background: var(--rust-bg); }

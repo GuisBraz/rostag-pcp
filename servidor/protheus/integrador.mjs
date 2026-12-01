@@ -55,15 +55,18 @@ export async function lerUmaVez({ motor, banco, arqConfig, ler, agora }) {
   try {
     const bruto = await ler(arqConfig);
     const lidas = converter(bruto, cfg);
-    const plano = planejar(lidas, docs(banco, base + '/projetos'), docs(banco, base + '/ops'), quando);
+    const ck = banco.ler(base + '/config/checklist');
+    const plano = planejar(lidas, docs(banco, base + '/projetos'), docs(banco, base + '/ops'), quando,
+      { criarProjetos: cfg.criarProjetos !== false, checklist: ck && ck.dados ? ck.dados.itens : null });
     const escritas = [];
+    plano.projetosNovos.forEach(function (p) { escritas.push({ tipo: 'set', caminho: base + '/projetos/' + p.id, dados: p.dados }); });
     maquinasFaltando(cfg, docs(banco, base + '/maquinas'), quando).forEach(function (m) { escritas.push({ tipo: 'set', caminho: base + '/maquinas/' + m.id, dados: m.dados }); });
     plano.criar.forEach(function (c) { escritas.push({ tipo: 'set', caminho: base + '/ops/' + c.id, dados: c.dados }); });
     plano.atualizar.forEach(function (a) { escritas.push({ tipo: 'merge', caminho: base + '/ops/' + a.id, dados: a.dados }); });
     for (let i = 0; i < escritas.length; i += LOTE) motor.gravar(ident, { escritas: escritas.slice(i, i + LOTE) });
     return gravarSituacao({
       ok: true, erro: null, ultimaLeitura: quando, ultimaOk: quando, duracaoMs: Date.now() - inicio,
-      lidas: lidas.ops.length, criadas: plano.criar.length, atualizadas: plano.atualizar.length,
+      lidas: lidas.ops.length, criadas: plano.criar.length, atualizadas: plano.atualizar.length, projetosCriados: plano.projetosNovos.length,
       caldeiraria: plano.porArea.caldeiraria, usinagem: plano.porArea.usinagem,
       semProjeto: plano.semProjeto.slice(0, 100), semCommessa: plano.semCommessa, ignoradas: lidas.ignoradas,
       filial: cfg.filial || '01', desde: cfg.desde || ''
@@ -87,7 +90,7 @@ export function iniciarProtheus({ motor, banco, pastaDados, log, ler }) {
     try {
       try { intervalo = Math.max(1, Number(JSON.parse(fs.readFileSync(arqConfig, 'utf8').replace(/^﻿/, '')).intervaloMin) || 5); } catch (e) { /* usa 5 */ }
       const s = await lerUmaVez({ motor, banco, arqConfig, ler: ler || executarLeitura });
-      if (s.ok) log('protheus', 'lidas ' + s.lidas + ' OPs: ' + s.criadas + ' novas, ' + s.atualizadas + ' atualizadas, ' + s.semProjeto.length + ' commessas sem projeto');
+      if (s.ok) log('protheus', 'lidas ' + s.lidas + ' OPs: ' + s.criadas + ' novas, ' + s.atualizadas + ' atualizadas, ' + s.projetosCriados + ' projetos criados, ' + s.semProjeto.length + ' commessas sem projeto');
       else log('erro', 'leitura do Protheus: ' + s.erro);
     } catch (e) {
       log('erro', 'leitura do Protheus: ' + (e && e.message));
