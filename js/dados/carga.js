@@ -10,11 +10,11 @@ import { db } from './firebase.js';
 import * as Auth from './auth.js';
 
 let pararMaquinas = null, pararConfig = null, pararSetores = null;
-let pararCalendario = null;
+let pararCalendario = null, pararProtheus = null;
 
 function equipe() { return db().collection('equipes').doc(Auth.equipeAtualId()); }
 
-export function escutar(aoMaquinas, aoConfig, aoSetores, aoCalendario) {
+export function escutar(aoMaquinas, aoConfig, aoSetores, aoCalendario, aoProtheus) {
   pararEscuta();
   pararMaquinas = equipe().collection('maquinas').onSnapshot(function (qs) {
     const lista = [];
@@ -37,8 +37,15 @@ export function escutar(aoMaquinas, aoConfig, aoSetores, aoCalendario) {
       aoSetores(snap.exists ? (snap.data().mapa || {}) : {});
     }, function (e) { console.warn('setores indisponíveis:', e && e.code); aoSetores({}); });
   }
+  // situação da leitura automática do Protheus (o servidor da empresa grava)
+  if (aoProtheus) {
+    pararProtheus = equipe().collection('config').doc('protheus').onSnapshot(function (snap) {
+      aoProtheus(snap.exists ? snap.data() : null);
+    }, function () { aoProtheus(null); });
+  }
 }
 export function pararEscuta() {
+  if (pararProtheus) { pararProtheus(); pararProtheus = null; }
   if (pararMaquinas) { pararMaquinas(); pararMaquinas = null; }
   if (pararConfig) { pararConfig(); pararConfig = null; }
   if (pararSetores) { pararSetores(); pararSetores = null; }

@@ -560,7 +560,7 @@ export default {
   'cm.kAguardando':'operations waiting', 'cm.kProgramadas':'scheduled', 'cm.kAtraso':'past the deadline',
   'cm.semTipo':'No type', 'cm.chipDet':'{0} queued · {1}', 'cm.opInteira':'Whole work order (no routing)',
   'cm.maqDet':'{0} · {1} queued · {2} · free from {3}', 'cm.ordenar':'↕ Sort by delivery', 'cm.ordenada':'Queue sorted by delivery.',
-  'cm.operacao':'OPERATION', 'cm.horas':'HOURS', 'cm.naoAntes':'NOT BEFORE', 'cm.prazo':'DUE', 'cm.folga':'slack {0} d', 'cm.atrasa':'late {0} d',
+  'cm.operacao':'OPERATION', 'pth.titulo':'Protheus:', 'pth.ok':'read at {0} · {1} orders in machine load and {2} in shop load', 'pth.erro':'read failed at {0} ({1}); last good read: {2}', 'pth.semProjeto':'{0} job(s) without a project in PCP (hover)', 'cm.codProd':'PRODUCT CODE', 'cm.descEspec':'SPECIFIC DESCRIPTION', 'cm.horas':'HOURS', 'cm.naoAntes':'NOT BEFORE', 'cm.prazo':'DUE', 'cm.folga':'slack {0} d', 'cm.atrasa':'late {0} d',
   'cm.depoisDe':'after the previous operation (ends {0})', 'cm.filaVazia':'No operations on this machine — add below.',
   'cm.incluir':'+ Add work order', 'cm.incluirFim':'Add to the end of the queue', 'cm.incluirNota':'only {0} operations are listed · start and end are calculated',
   'cm.nadaAguardando':'No {0} operations waiting', 'cm.incluida':'Added to the {0} queue.', 'cm.tirada':'Operation back to waiting.',

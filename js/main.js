@@ -160,7 +160,7 @@ function escutarEquipe() {
   else DadosProg.pararRecursos();
   if (Papeis.veCarga(papelCarregado)) {
     DadosCarga.escutar(function (m) { estado.maquinas = m; redesenhar(); }, function (c) { estado.cfgFabrica = c; redesenhar(); }, function (s) { estado.setores = s; redesenhar(); },
-      function (cal) { Calendario.definir(cal); redesenhar(); });
+      function (cal) { Calendario.definir(cal); redesenhar(); }, function (s) { estado.protheus = s; redesenhar(); });
   } else {
     DadosCarga.pararEscuta();
   }

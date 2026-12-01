@@ -307,6 +307,8 @@ function cartaoK(o, origem, mid, chave, extra) {
     ' data-acao="cartaoCargaMaq" data-arg="' + esc(mid) + '" data-arg2="' + esc(origem + '|' + chave) + '" role="button" tabindex="0"' + (extra.dica ? ' title="' + esc(extra.dica) + '"' : '') + '>' +
     '<div class="cmk-topo"><span class="mono cmk-com">' + esc(nomeDaOp(o)) + '</span><span class="mono cmk-op">' + esc(opCurta(o.numero)) + '</span></div>' +
     '<div class="cmk-desc">' + esc(o.descricao || o.desenho || '') + '</div>' +
+    (o.produto || o.descricaoEspec ? '<div class="cmk-espec">' + (o.produto ? '<span class="mono">' + esc(o.produto) + '</span>' : '') +
+      (o.descricaoEspec ? (o.produto ? ' · ' : '') + esc(o.descricaoEspec) : '') + '</div>' : '') +
     (extra.sinal ? '<div class="cmk-sinal">' + extra.sinal + '</div>' : '') + '</div>';
 }
 function colunaK(chave, titulo, n, corpo, vazio) {
@@ -545,7 +547,8 @@ function planilha(ag, h) {
     return '<tr class="cm-' + sit + (atrasada ? ' cm-atraso' : '') + '"' + (atrasada ? ' title="' + esc(T('cm.passaPrazo', br(it.prazo))) + '"' : '') + '><td class="c"><b>' + (i + 1) + '</b></td>' +
       '<td class="mono"><span class="cm-cor" style="background:' + corOp(o.id) + '"></span><button type="button" class="link-btn mono" ' +
         (ehPgm ? 'data-acao="mapaOpCargaMaq" data-arg="' + arg + '"' : 'data-acao="abrirOpDetalhe" data-arg="' + esc(o.id) + '"') + '>' + esc(o.numero) + '</button></td>' +
-      '<td class="mono cf-com">' + esc(nomeDaOp(o)) + '</td><td class="cm-txt">' + esc(o.descricao || o.desenho) + '</td><td class="cm-txt"' + (semHoras ? ' title="' + esc(T('cm.semHoras')) + '"' : '') + '>' + esc(nomeOperacao(it)) + '</td>' +
+      '<td class="mono cf-com">' + esc(nomeDaOp(o)) + '</td>' + (corte() ? '<td class="cm-txt">' + esc(o.descricao || o.desenho) + '</td>' : celulasPeca(o)) +
+      '<td class="cm-txt"' + (semHoras ? ' title="' + esc(T('cm.semHoras')) + '"' : '') + '>' + esc(nomeOperacao(it)) + '</td>' +
       '<td class="num">' + (vivo ? '<input type="text" inputmode="numeric" class="cm-horas' + (semHoras ? ' cm-horas-falta' : '') + '" value="' + esc(it.horas > 0 ? horasHM(it.horas) : '') + '" placeholder="hh:mm" data-change="horasCargaMaq" data-arg="' + arg + '" aria-label="' + esc(T('cm.horas')) + '"' + (semHoras ? ' title="' + esc(T('cm.semHoras')) + '"' : '') + '>' : horasHM(it.horas)) + '</td>' +
       '<td>' + inicioCel + '</td><td>' + fimCel + '</td><td class="num">' + (it.prazo ? br(it.prazo) : '—') + '</td>' +
       '<td><span class="pill-cm cm-p-' + sit + '"' + (sitDica ? ' title="' + esc(sitDica) + '"' : '') + '>' + esc(sitTxt) + '</span></td>' +
@@ -567,10 +570,11 @@ function planilha(ag, h) {
   return seletor(ag) + '<div class="card cm-plan"><div class="cm-plan-topo"><div><div class="panel-title" style="margin:0">' + esc(m.nome) + '</div><div class="hint-txt">' +
     esc(T('cm.maqDet', tipoDe(m), pendentes.length, horasHM(horas), livre ? brDt(livre) : '—')) + '</div></div>' +
     '<div class="hint-txt cm-cal">' + esc(textoTurno(m)) + '</div></div>' +
-    '<div class="table-wrap"><table class="cm-tab"><thead><tr><th>#</th><th>' + (corte() ? 'PGM' : 'OP') + '</th><th>' + esc(T('fab.cCommessa')) + '</th><th>' + esc(T(corte() ? 'pgm.chapa' : 'fab.cDescricao')) + '</th><th>' + esc(T(corte() ? 'cm.pesoChapas' : 'cm.operacao')) +
+    '<div class="table-wrap"><table class="cm-tab"><thead><tr><th>#</th><th>' + (corte() ? 'PGM' : 'OP') + '</th><th>' + esc(T('fab.cCommessa')) + '</th>' +
+    (corte() ? '<th>' + esc(T('pgm.chapa')) + '</th>' : cabPeca()) + '<th>' + esc(T(corte() ? 'cm.pesoChapas' : 'cm.operacao')) +
     '</th><th class="num">' + esc(T('cm.horas')) + '</th><th>' + esc(T('prog.inicio')) + '</th><th>' + esc(T('cm.fimPrev')) + '</th><th class="num">' +
     esc(T('cm.prazo')) + '</th><th>' + esc(T('prog.situacao')) + '</th>' + (editar ? '<th></th>' : '') + '</tr></thead><tbody>' +
-    (linhas || '<tr><td colspan="11" class="hint-txt" style="padding:16px">' + esc(T(corte() ? 'cm.filaVaziaPgm' : 'cm.filaVazia')) + '</td></tr>') + '</tbody></table></div>' + incluir + '</div>';
+    (linhas || '<tr><td colspan="13" class="hint-txt" style="padding:16px">' + esc(T(corte() ? 'cm.filaVaziaPgm' : 'cm.filaVazia')) + '</td></tr>') + '</tbody></table></div>' + incluir + '</div>';
 }
 
 // PGMs aguardando programação desta máquina (Plasma / Oxicorte): incluir na linha.
@@ -593,6 +597,12 @@ function listaPgms(m) {
     }).join('') + '</tbody></table></div></div>';
 }
 
+// Peça da OP: código do produto, descrição e descrição específica (do Protheus)
+function cabPeca() { return '<th>' + esc(T('cm.codProd')) + '</th><th>' + esc(T('fab.cDescricao')) + '</th><th>' + esc(T('cm.descEspec')) + '</th>'; }
+function celulasPeca(o) {
+  return '<td class="mono">' + esc(o.produto || '—') + '</td><td class="cm-txt">' + esc(o.descricao || o.desenho || '') + '</td>' +
+    '<td class="cm-txt cm-espec" title="' + esc(o.descricaoEspec || '') + '">' + esc(o.descricaoEspec || '—') + '</td>';
+}
 // Lista das operações que esperam esta máquina: incluir direto da linha.
 function listaProgramar(m, esp) {
   const hj = hoje(), aberta = !ui.listaRecolhida;
@@ -611,15 +621,15 @@ function listaProgramar(m, esp) {
     const arg = esc(m.id) + '" data-arg2="' + esc(x.chave);
     return '<tr data-busca="' + esc(chave) + '"' + (busca && chave.indexOf(busca) < 0 ? ' hidden' : '') + '>' +
       '<td class="mono"><span class="cm-cor" style="background:' + corOp(o.id) + '"></span><button type="button" class="link-btn mono" data-acao="abrirOpDetalhe" data-arg="' + esc(o.id) + '">' + esc(o.numero) + '</button></td>' +
-      '<td class="mono cf-com">' + esc(nomeDaOp(o)) + '</td><td class="cm-txt">' + esc(o.descricao || o.desenho) + '</td><td class="cm-txt">' + esc(oper) + '</td>' +
+      '<td class="mono cf-com">' + esc(nomeDaOp(o)) + '</td>' + celulasPeca(o) + '<td class="cm-txt">' + esc(oper) + '</td>' +
       '<td class="num">' + (x.operacao.horas > 0 ? horasHM(x.operacao.horas) : '<span class="cm-prog-sem">' + esc(T('cm.semHorasCurto')) + '</span>') + '</td>' +
       '<td class="num' + (vencido ? ' cm-prog-vencido' : '') + '"' + (vencido ? ' title="' + esc(T('cm.prazoVencido')) + '"' : '') + '>' + (prazo ? br(prazo) : '—') + '</td>' +
       '<td><input type="text" class="cm-dt cm-dtm" inputmode="numeric" autocomplete="off" placeholder="' + MOLDE_TXT + '" aria-label="' + esc(T('cm.inicioOpc')) + '" title="' + esc(T('cm.inicioDica')) + '"></td>' +
       '<td class="c"><button type="button" class="btn btn-primary btn-mini" data-acao="incluirCargaMaq" data-arg="' + arg + '">' + esc(T('cm.incluirBtn')) + '</button>' +
         ' <button type="button" class="cm-ic cm-ic-urg" data-acao="urgenciaCargaMaq" data-arg="' + arg + '" title="' + esc(T('cm.urgente')) + '" aria-label="' + esc(T('cm.urgente')) + '">🚨</button></td></tr>';
   }).join('');
-  return '<div class="cm-prog">' + topo + '<div class="table-wrap"><table class="cm-tab cm-prog-tab"><thead><tr><th>OP</th><th>' + esc(T('fab.cCommessa')) + '</th><th>' +
-    esc(T('fab.cDescricao')) + '</th><th>' + esc(T('cm.operacao')) + '</th><th class="num">' + esc(T('cm.horas')) + '</th><th class="num">' + esc(T('cm.prazo')) +
+  return '<div class="cm-prog">' + topo + '<div class="table-wrap"><table class="cm-tab cm-prog-tab"><thead><tr><th>OP</th><th>' + esc(T('fab.cCommessa')) + '</th>' +
+    cabPeca() + '<th>' + esc(T('cm.operacao')) + '</th><th class="num">' + esc(T('cm.horas')) + '</th><th class="num">' + esc(T('cm.prazo')) +
     '</th><th>' + esc(T('cm.inicioOpc')) + '</th><th></th></tr></thead><tbody>' + linhas + '</tbody></table></div></div>';
 }
 // busca da lista: filtra na hora, sem redesenhar

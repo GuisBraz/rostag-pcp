@@ -40,7 +40,23 @@ function fmtNum(n, casas) {
 }
 function rotSemana(s, i) { return i === 0 ? T('cg.estaSemana') : brCurto(s.inicio); }
 
+// Situação da leitura automática do Protheus (Gerência, administrador e programadores)
+function renderProtheus() {
+  const el = $('pth-situacao'), s = estado.protheus;
+  if (!el) return;
+  el.hidden = !s;
+  if (!s) return;
+  const quando = function (iso) { return iso ? brCurto(iso.slice(0, 10)) + ' ' + iso.slice(11, 16) : '—'; };
+  const sem = (s.semProjeto || []).map(function (x) { return x.commessa + ' (' + x.ops + ')'; });
+  el.className = 'pth-situacao' + (s.ok ? '' : ' pth-erro');
+  el.innerHTML = '<b>' + esc(T('pth.titulo')) + '</b> ' +
+    (s.ok ? esc(T('pth.ok', quando(s.ultimaLeitura), s.usinagem || 0, s.caldeiraria || 0))
+      : esc(T('pth.erro', quando(s.ultimaLeitura), s.erro || '—', quando(s.ultimaOk)))) +
+    (sem.length ? ' · <span title="' + esc(sem.join(', ')) + '">' + esc(T('pth.semProjeto', sem.length)) + '</span>' : '');
+}
+
 export function renderCarga() {
+  renderProtheus();
   const areas = areasPermitidas();
   if (!areas.length) return;
   if (areas.indexOf(abaCarga) < 0) abaCarga = areas[0];

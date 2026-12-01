@@ -19,6 +19,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { Banco } from './banco.mjs';
 import { Motor, erro } from './motor.mjs';
 import { Contas, COOKIE } from './contas.mjs';
+import { iniciarProtheus } from './protheus/integrador.mjs';
 
 const AQUI = path.dirname(fileURLToPath(import.meta.url));
 const RAIZ = path.resolve(AQUI, '..');
@@ -343,9 +344,12 @@ export async function iniciarServidor(opcoes) {
   backupDoDia();
   tarefaBackup = setInterval(backupDoDia, 3600000);
   log('inicio', 'ROSTAG PCP ' + versaoApp + ' no ar em http://' + opcoes.host + ':' + porta + ' (dados: ' + (emMemoria ? 'memória' : opcoes.dados) + ')');
+  // leitura das OPs do Protheus (só leitura), quando <dados>/protheus.json existir
+  const protheus = emMemoria || opcoes.teste || opcoes.protheus === false ? null : iniciarProtheus({ motor, banco, pastaDados: opcoes.dados, log });
 
   async function fechar() {
     clearInterval(tarefaBackup);
+    if (protheus) protheus.parar();
     for (const id of Array.from(motor.clientes.keys())) { const c = motor.clientes.get(id); try { c.enviar('fim', {}); } catch (e) { /* */ } }
     servidor.closeAllConnections && servidor.closeAllConnections();
     await new Promise(function (ok) { servidor.close(function () { ok(); }); });

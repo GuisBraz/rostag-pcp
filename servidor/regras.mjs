@@ -425,7 +425,7 @@ function opExtrasOk(d) {
   const produto = pega(d, 'produto', ''), obs = pega(d, 'obs', ''), marcas = pega(d, 'marcas', {}), ops = pega(d, 'operacoes', []);
   return str(produto) && tam(produto) <= 40 && str(obs) && tam(obs) <= 300
     && mapa(marcas) && tam(marcas) <= 8 && lista(ops) && tam(ops) <= 60
-    && em(pega(d, 'origem', 'planilha'), ['planilha', 'pdf', 'manual']);
+    && em(pega(d, 'origem', 'planilha'), ['planilha', 'pdf', 'manual', 'protheus']);
 }
 function designacaoConfere(d, pr) {
   return eq(v(d, 'gpUid'), pega(pr, 'gpUid', null)) && eq(v(d, 'tecnicoUid'), pega(pr, 'responsavelUid', null));

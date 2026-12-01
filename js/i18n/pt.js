@@ -869,7 +869,7 @@ export default {
   'cm.kAguardando':'operações aguardando', 'cm.kProgramadas':'programadas', 'cm.kAtraso':'passam do prazo',
   'cm.semTipo':'Sem tipo', 'cm.chipDet':'{0} na fila · {1}', 'cm.opInteira':'OP inteira (sem roteiro)',
   'cm.maqDet':'{0} · {1} na fila · {2} · livre a partir de {3}', 'cm.ordenar':'↕ Ordenar pela entrega', 'cm.ordenada':'Fila ordenada pela entrega.',
-  'cm.operacao':'OPERAÇÃO', 'cm.horas':'HORAS', 'cm.naoAntes':'NÃO ANTES DE', 'cm.prazo':'PRAZO', 'cm.folga':'folga {0} d', 'cm.atrasa':'atrasa {0} d',
+  'cm.operacao':'OPERAÇÃO', 'pth.titulo':'Protheus:', 'pth.ok':'lido em {0} · {1} OPs na Carga Máquina e {2} na Carga Fábrica', 'pth.erro':'falha na leitura de {0} ({1}); última leitura boa: {2}', 'pth.semProjeto':'{0} commessa(s) sem projeto no PCP (passe o mouse)', 'cm.codProd':'CÓD. PROD.', 'cm.descEspec':'DESCRIÇÃO ESPEC.', 'cm.horas':'HORAS', 'cm.naoAntes':'NÃO ANTES DE', 'cm.prazo':'PRAZO', 'cm.folga':'folga {0} d', 'cm.atrasa':'atrasa {0} d',
   'cm.depoisDe':'depois da operação anterior (termina {0})', 'cm.filaVazia':'Nenhuma operação nesta máquina — inclua abaixo.',
   'cm.incluir':'+ Incluir OP', 'cm.incluirFim':'Incluir no fim da fila', 'cm.incluirNota':'só aparecem as operações de {0} · início e fim são calculados',
   'cm.nadaAguardando':'Nenhuma operação de {0} aguardando', 'cm.incluida':'Incluída na fila da {0}.', 'cm.tirada':'Operação voltou para aguardando.',
