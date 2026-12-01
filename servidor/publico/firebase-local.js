@@ -481,6 +481,7 @@
     this.uid = u.uid;
     this.email = u.email;
     this.displayName = u.displayName || null;
+    this.pcpAdmin = !!u.pcpAdmin;   // administrador do servidor local (vê e muda tudo)
     this.emailVerified = false;
     this.isAnonymous = false;
     this.providerData = [{ providerId: 'password', uid: u.email, email: u.email }];

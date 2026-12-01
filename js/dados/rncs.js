@@ -19,7 +19,7 @@ function colEquipe(nome) { return db().collection('equipes').doc(Auth.equipeAtua
 
 function consulta() {
   const papel = Auth.papel();
-  if (papel === 'gerente_pcp' || papel === 'cq') return colEquipe('rncs');
+  if (papel === 'gerente_pcp' || papel === 'cq' || (Auth.souAdmin() && !Auth.areaProgramador())) return colEquipe('rncs');
   if (papel === 'gp') return colEquipe('rncs').where('gpUid', '==', Auth.uid());
   if (papel === 'tecnico') return colEquipe('rncs').where('tecnicoUid', '==', Auth.uid());
   const area = Auth.areaProgramador();

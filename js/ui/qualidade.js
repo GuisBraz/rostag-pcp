@@ -114,8 +114,8 @@ let janela = null;   // { modo, op, rnc }
 // Quem dá a disposição: Gerência, o GP e o técnico do projeto (um deles), com a RNC esperando.
 function podeDispor(r) {
   if (Rnc.etapa(r) !== 'disposicao') return false;
-  const papel = Auth.papel(), eu = Auth.uid();
-  return Auth.souGerente() || (papel === 'gp' && r.gpUid === eu) || (papel === 'tecnico' && r.tecnicoUid === eu);
+  const papel = Auth.papel();
+  return Auth.souGerente() || (papel === 'gp' && Auth.ehMeu(r.gpUid)) || (papel === 'tecnico' && Auth.ehMeu(r.tecnicoUid));
 }
 function modoPara(r) {
   if (podeDispor(r)) return 'disposicao';

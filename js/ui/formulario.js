@@ -130,7 +130,7 @@ function preencherOpcoesMembros(gpSelecionado, gpNomeAtual, tecSelecionado, tecN
   selGp.innerHTML = '<option value="">' + esc(T('fm.semGp')) + '</option>';
   selResp.innerHTML = '<option value="">' + esc(T('fm.semResponsavel')) + '</option>';
   // GP que cria/edita não escolhe outro GP; só o gerente designa
-  selGp.disabled = !Auth.souGerente();
+  selGp.disabled = !Auth.souGerente() && !Auth.souAdmin();
   return Auth.listarEquipe().then(function (membros) {
     const coord = Auth.coordenadorUidAtual();
     const vezes = {};
@@ -177,7 +177,7 @@ export function abrirNovoProjeto(pre) {
   $('fm-checklist-nota').textContent = T('fm.checklistZero', Projeto.listaPadrao(itensPadrao()).length);
   atualizarPreviews();
   // o gerente escolhe o GP; o GP que cria vira o GP do projeto
-  const souGp = !Auth.souGerente();
+  const souGp = !Auth.souGerente() && !Auth.souAdmin();
   if (pre) {
     $('f-commessa').value = pre.commessa; $('f-cliente').value = pre.cliente || '';
     $('modal-projeto-title').textContent = T('om.novaTitulo', pre.commessa);
@@ -238,7 +238,7 @@ function salvarProjeto() {
   d.tecnico = nomeSelecionado($('f-responsavel')) || '';
   d.gpUid = $('f-gp').value || null;
   d.gp = nomeSelecionado($('f-gp'));
-  if (!Auth.souGerente()) { d.gpUid = Auth.uid(); d.gp = Auth.nomeExibicao(); }   // regra: o GP fica com o projeto
+  if (!Auth.souGerente() && !Auth.souAdmin()) { d.gpUid = Auth.uid(); d.gp = Auth.nomeExibicao(); }   // regra: o GP fica com o projeto
 
   const v = Projeto.validar(d, estado.projetos, editandoId);
   if (!v.ok) {
@@ -282,7 +282,7 @@ function salvarProjeto() {
   if (Contratos.ehContrato(p.commessa)) {
     const souGer = Auth.souGerente();
     Contratos.doContrato(Contratos.base(p.commessa), estado.projetos).forEach(function (o) {
-      if (o.id === p.id || !Projeto.aberto(o) || (!souGer && o.gpUid !== Auth.uid())) return;
+      if (o.id === p.id || !Projeto.aberto(o) || (!souGer && !Auth.ehMeu(o.gpUid))) return;
       const gpDif = (o.gpUid || null) !== (p.gpUid || null), tecDif = (o.responsavelUid || null) !== (p.responsavelUid || null);
       if (!gpDif && !tecDif) return;
       o.gpUid = p.gpUid || null; o.gp = p.gp;

@@ -28,7 +28,7 @@ export function cuidaDoProjeto(p) {
   if (!p || !Auth.membro()) return false;
   if (Auth.souGerente()) return true;
   const papel = Auth.papel();
-  return (papel === 'gp' && p.gpUid === Auth.uid()) || ((papel === 'tecnico' || papel === 'planejador') && p.responsavelUid === Auth.uid());
+  return (papel === 'gp' && Auth.ehMeu(p.gpUid)) || ((papel === 'tecnico' || papel === 'planejador') && Auth.ehMeu(p.responsavelUid));
 }
 
 export function moeda(n) { return n == null || !isFinite(n) ? '—' : Number(n).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }); }

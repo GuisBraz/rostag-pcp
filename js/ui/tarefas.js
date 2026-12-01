@@ -19,9 +19,9 @@ import { avisoErro } from './app.js';
 /* ------------------------------------------------------------- acesso */
 export function podeCriar(p) {
   if (!p || !Auth.membro()) return false;
-  return Auth.souGerente() || (Auth.papel() === 'gp' && p.gpUid === Auth.uid());
+  return Auth.souGerente() || (Auth.papel() === 'gp' && Auth.ehMeu(p.gpUid));
 }
-function podeGerir(t) { return Auth.souGerente() || (Auth.papel() === 'gp' && t.criadoPorUid === Auth.uid()); }
+function podeGerir(t) { return Auth.souGerente() || (Auth.papel() === 'gp' && Auth.ehMeu(t.criadoPorUid)); }
 
 function tarefasDoProjeto(id) { return (estado.tarefas || []).filter(function (t) { return t.projetoId === id; }); }
 function minhasAbertas() { return (estado.tarefas || []).filter(function (t) { return t.paraUid === Auth.uid() && t.status !== 'concluida'; }); }

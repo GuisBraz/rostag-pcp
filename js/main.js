@@ -87,11 +87,10 @@ function migrarChecklistsUmaVez() {
   const papel = Auth.papel();
   if (['gerente_pcp', 'gp', 'tecnico'].indexOf(papel) < 0) return;
   checklistMigrado = true;
-  const uid = Auth.uid();
   const meus = estado.projetos.filter(function (p) {
     if (!Projeto.aberto(p)) return false;
     if (papel === 'gerente_pcp') return true;
-    return papel === 'gp' ? p.gpUid === uid : p.responsavelUid === uid;
+    return Auth.ehMeu(papel === 'gp' ? p.gpUid : p.responsavelUid);
   });
   const mudaram = meus.filter(function (p) { return Projeto.migrarChecklist(p, CHECKLIST_PADRAO.slice()); });
   if (mudaram.length) { Cronograma.invalidar(); persistir().catch(function () {}); }

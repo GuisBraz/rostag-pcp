@@ -83,7 +83,7 @@ function alertasCalculados() {
   if (!Auth.podeEntrar()) return [];
   const semana = Semana.inicioSemana(hoje()), equipeId = Auth.equipeAtualId();
   const novos = [];
-  const lista = Alertas.gerar(estado.projetos, { papel: Auth.papel(), uid: Auth.uid(), ops: estado.ops }).concat(avisosProgramador()).concat(avisosServicos()).concat(avisosTarefas()).concat(avisosCaldAtraso()).concat(avisosSemRecurso()).concat(avisosCargaMaquina()).map(function (n) {
+  const lista = Alertas.gerar(estado.projetos, { papel: Auth.papel(), uid: Auth.uid(), ops: estado.ops, admin: Auth.souAdmin() }).concat(avisosProgramador()).concat(avisosServicos()).concat(avisosTarefas()).concat(avisosCaldAtraso()).concat(avisosSemRecurso()).concat(avisosCargaMaquina()).map(function (n) {
     const chave = Semana.chaveAlerta(semana, equipeId, n.id);
     const st = estadoAlertas && estadoAlertas[chave];
     if (estadoAlertas && !st && !registrando.has(chave)) {

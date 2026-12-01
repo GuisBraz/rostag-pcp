@@ -29,7 +29,7 @@ let projetoFixo = null;
 // Projetos em que dá para importar: os mesmos da planilha (Gerência: todos os abertos).
 function projetosPermitidos() {
   return estado.projetos.filter(function (p) {
-    return Projeto.aberto(p) && (Auth.souGerente() || p.responsavelUid === Auth.uid());
+    return Projeto.aberto(p) && (Auth.souGerente() || Auth.ehMeu(p.responsavelUid));
   }).sort(function (a, b) { return String(a.commessa).localeCompare(String(b.commessa), 'pt-BR', { numeric: true }); });
 }
 function projetoAtualId() { return projetoFixo || $('oppdf-projeto').value; }

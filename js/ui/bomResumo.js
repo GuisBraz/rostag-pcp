@@ -16,7 +16,7 @@ import { persistir, redesenhar } from './app.js';
 
 // Inclui, modifica e exporta planilhas: Gerência, GP do projeto e técnico do projeto.
 export function podeMexer(p) {
-  return !!p && (Auth.souGerente() || (!!Auth.uid() && (p.gpUid === Auth.uid() || p.responsavelUid === Auth.uid())));
+  return !!p && (Auth.souGerente() || Auth.ehMeu(p.gpUid) || Auth.ehMeu(p.responsavelUid));
 }
 
 export function resumoDe(matriz) {

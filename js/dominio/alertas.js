@@ -29,7 +29,7 @@ const DESTINO = {
 function paraMim(tipo, p, ctx) {
   if (!ctx || !ctx.papel) return true;
   if ((DESTINO[tipo] || []).indexOf(ctx.papel) < 0) return false;
-  if (ctx.papel === 'gerente_pcp') return true;
+  if (ctx.papel === 'gerente_pcp' || ctx.admin) return true;   // administrador: os de todos os projetos
   return (ctx.papel === 'gp' && p.gpUid === ctx.uid) || (ctx.papel === 'tecnico' && p.responsavelUid === ctx.uid);
 }
 

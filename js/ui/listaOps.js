@@ -81,8 +81,8 @@ function programacaoDe(o) {
 }
 
 // Apagar OPs: Gerência, GP do projeto e técnico responsável (o técnico só as em aberto).
-function podeApagar(p) { return !!p && (Auth.souGerente() || p.responsavelUid === Auth.uid() || (Auth.papel() === 'gp' && p.gpUid === Auth.uid())); }
-function soAberta() { return !Auth.souGerente() && Auth.papel() !== 'gp'; }
+function podeApagar(p) { return !!p && (Auth.souGerente() || Auth.ehMeu(p.responsavelUid) || (Auth.papel() === 'gp' && Auth.ehMeu(p.gpUid))); }
+function soAberta() { return !Auth.souGerente() && !Auth.souAdmin() && Auth.papel() !== 'gp'; }
 function rncAberta(o) { return (estado.rncs || []).some(function (r) { return r.opId === o.id && r.situacao !== 'encerrada'; }) || !!o.rncAtualId; }
 // por que a OP não pode ser apagada (ou null)
 function travaApagar(o) {
