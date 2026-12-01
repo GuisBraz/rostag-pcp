@@ -6,7 +6,7 @@
    nova aparece no próximo carregamento, sem ficar presa em cache.
    Os dados (Firestore) não passam por aqui: o próprio SDK guarda o cache.
 --------------------------------------------------------------------------- */
-const CACHE = 'rostag-pcp-v64';
+const CACHE = 'rostag-pcp-v65';
 const ARQUIVOS = [
   './', 'index.html', 'manifest.json', 'css/app.css', 'css/temas.css', 'vendor/chart.umd.min.js', 'img/logo.png',
   'img/favicon.png', 'img/sobre.jpg', 'img/logo-sofir.png', 'img/login-arte.webp', 'img/login-fundo.webp',
@@ -68,6 +68,8 @@ self.addEventListener('fetch', function (e) {
   }
   // resto do Firebase, fontes e CDN: direto na rede, sem passar pelo cache daqui
   if (url.origin !== self.location.origin) return;
+  // API do servidor local (dados e eventos ao vivo): nunca pelo cache
+  if (url.pathname.indexOf('/api/') === 0) return;
   // "no-cache" revalida com o servidor (ETag): sem isso o cache HTTP do
   // navegador pode servir arquivos velhos misturados com novos logo depois
   // de uma publicação (módulos de versões diferentes não conversam).

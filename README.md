@@ -130,6 +130,53 @@ projeto, OPs e uma conta de cada cargo, rode (com o emulador ligado):
 node scripts/semear-emulador.mjs
 ```
 
+## Servidor local (PC da empresa)
+
+O mesmo site roda também num PC da empresa, só na rede interna, com banco
+próprio — sem Firebase. A pasta [`servidor/`](servidor/) tem tudo, em Node.js
+puro (nenhuma dependência para instalar; precisa do Node 24 ou mais novo):
+
+- **`index.mjs`** — entrega o site e a API (`/api`). No `index.html`, troca os
+  scripts do Firebase pelo cliente local e fecha a política de segurança
+  (a página só fala com o próprio servidor).
+- **`publico/firebase-local.js`** — imita a parte do Firebase que o site usa
+  (`firestore()` e `auth()`), falando com o servidor. Por isso `js/dados/`
+  é o mesmo nos dois lugares.
+- **`regras.mjs`** — as regras do `firestore.rules` traduzidas, aplicadas em
+  toda leitura e gravação. **Mudou uma regra? Mude nos dois** e rode
+  `npm run test:servidor` (os mesmos testes de `tests/regras` rodam contra o
+  servidor local) e `npm run test:regras` (emulador).
+- **`banco.mjs`** — SQLite (`<dados>/pcp.db`), backup diário em
+  `<dados>/backups` (30 dias), registro em `<dados>/logs`.
+- **`contas.mjs`** — login local (senha com hash scrypt, sessão em cookie
+  HttpOnly, bloqueio após 5 senhas erradas na mesma conta).
+
+Comandos:
+
+```bash
+npm run servidor:dev                         # porta 8091, banco em ../dados-dev
+node servidor/semear-dev.mjs --dados ../dados-dev   # equipe de teste no banco de dev
+npm run test:servidor                        # regras + servidor (sem Java)
+```
+
+**Instalar ou atualizar no PC** (PowerShell como Administrador, na pasta do projeto):
+
+```powershell
+powershell -ExecutionPolicy Bypass -File servidor\implantar.ps1
+```
+
+Roda os testes, copia a versão para `C:\ROSTAG PCP\producao`, cria/atualiza a
+tarefa agendada **ROSTAG PCP Servidor** (liga com o Windows, conta LOCAL
+SERVICE, funciona com o PC bloqueado), libera a porta 8090 no firewall (só
+rede do domínio/privada), reinicia e confere — se a versão nova não subir,
+volta sozinha para a anterior. Os dados ficam em `C:\ROSTAG PCP\dados`
+(acesso só do serviço e de administradores).
+
+**Senha esquecida:** no servidor local não há e-mail de recuperação. O
+administrador roda `node servidor/admin.mjs redefinir-senha EMAIL` (a senha
+nova é digitada ali, sem aparecer) e passa para a pessoa. Também:
+`admin.mjs contas` (lista) e `admin.mjs backup` (backup na hora).
+
 ## Estrutura do código
 
 ```

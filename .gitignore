@@ -2,3 +2,13 @@
 node_modules/
 firestore-debug.log
 firebase-debug.log
+# servidor local: banco, backups, registros e configuração ficam fora do Git
+dados/
+dados-*/
+*.db
+*.db-wal
+*.db-shm
+logs/
+config.local.*
+.venv/
+__pycache__/

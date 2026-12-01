@@ -2,12 +2,16 @@
   "name": "rostag-pcp",
   "version": "3.0.0",
   "private": true,
-  "description": "ROSTAG PCP — Planejamento e Controle de Produção (site estático, sem build).",
+  "description": "ROSTAG PCP — Planejamento e Controle de Produção (site estático, sem build; servidor local em servidor/).",
+  "engines": { "node": ">=24" },
   "type": "module",
   "scripts": {
     "test": "node --test \"tests/*.test.js\"",
     "check": "node scripts/verificar.mjs",
     "test:regras": "firebase emulators:exec --only firestore --project demo-rostag \"node --test tests/regras/*.test.js\"",
+    "test:servidor": "node --import ./tests/servidor/redirecionar.mjs --test tests/regras/firestore.test.js \"tests/servidor/*.test.js\"",
+    "servidor": "node servidor/index.mjs",
+    "servidor:dev": "node servidor/index.mjs --porta 8091 --dados ../dados-dev",
     "serve": "npx --yes http-server -c-1 -p 5173 ."
   },
   "devDependencies": {
