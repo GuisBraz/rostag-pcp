@@ -128,7 +128,8 @@ export function avisosCronograma(d) {
 // como estão. Primeira versão — o ajuste fino fica para depois.
 export function distribuirTarefas(p) {
   if (!temCronograma(p) || !p.checklist || !p.checklist.length) return false;
-  if (p.checklist.some(function (i) { return Number(i.dias) > 0 || i.done; })) return false;
+  // checklist de datas escolhidas pelo técnico: nada a distribuir
+  if (p.checklist.some(function (i) { return Number(i.dias) > 0 || i.done || Cronograma.manual(i); })) return false;
   const total = Cronograma.duracaoUtil(p.pcpInicio, p.pcpFim, p.paralisacoes);
   const dias = dividirDias(p.checklist.map(function (i) { return i.t; }), total);
   p.checklist.forEach(function (i, k) { i.dias = dias[k]; });
@@ -216,6 +217,7 @@ export function migrarChecklist(p, nomesNovos) {
   const novos = nomesNovos.map(chaveTarefa);
   if (atual.length === novos.length && atual.every(function (k, i) { return k === novos[i]; })) return false;
   if (temCronograma(p) && p.checklist.length && Cronograma.calcular(p).concluido) return false;   // PCP já concluído: fica como está
+  Cronograma.fixarDatasAntigas(p);   // as datas que já apareciam vão junto
   const usados = {};
   const acha = function (k) {
     const alvos = [k].concat(EQUIVALENTES[k] || []);
@@ -224,12 +226,12 @@ export function migrarChecklist(p, nomesNovos) {
     }
     return null;
   };
-  const total = temCronograma(p) ? Cronograma.duracaoUtil(p.pcpInicio, p.pcpFim, p.paralisacoes) : 0;
-  const dias = dividirDias(nomesNovos, total);
   p.checklist = nomesNovos.map(function (t, i) {
     const velho = acha(novos[i]);
-    return { t: t, dias: temCronograma(p) ? dias[i] : 0, done: !!(velho && velho.done), doneAt: velho ? velho.doneAt || null : null,
-      obs: velho ? velho.obs || '' : '', obsEm: velho ? velho.obsEm || null : null };
+    const r = { t: t, dias: 0, done: !!(velho && velho.done), doneAt: velho ? velho.doneAt || null : null,
+      obs: velho ? velho.obs || '' : '', obsEm: velho ? velho.obsEm || null : null, prev: velho && velho.prev ? velho.prev : null };
+    if (velho && velho.fixo) r.fixo = velho.fixo;
+    return r;
   });
   return true;
 }
@@ -248,11 +250,11 @@ export function listaPadrao(itensEquipe) {
   const l = normalizarPadrao(itensEquipe);
   return l.length ? l : CHECKLIST_PADRAO.map(function (t) { return { t: t, dias: 0 }; });
 }
-// Projeto novo nasce com as tarefas padrão. Com duração 0, o sistema
-// distribui os dias da janela do PCP quando o cronograma for definido.
+// Projeto novo nasce com as tarefas padrão, sem datas: o técnico escolhe a
+// data de cada uma ("SC chapas" fica na Emissão de SC MP do cadastro).
 export function checklistNovo(itensEquipe) {
   return listaPadrao(itensEquipe).map(function (i) {
-    return { t: i.t, dias: i.dias, done: false, doneAt: null, obs: '', obsEm: null };
+    return { t: i.t, dias: 0, done: false, doneAt: null, obs: '', obsEm: null, prev: null };
   });
 }
 // Resumo das mudanças do editor. Cada item editado traz "orig" (posição na
@@ -335,6 +337,7 @@ export function migrarProjeto(bruto) {
       done: !!i.done, doneAt: dataValida(i.doneAt) ? i.doneAt : null,
       obs: String(i.obs || ''), obsEm: dataValida(i.obsEm) ? i.obsEm : null };
     if (dataValida(i.fixo)) r.fixo = i.fixo;   // 📌 data fixa (Emissão de SC MP em "SC chapas")
+    if (Cronograma.manual(i)) r.prev = dataValida(i.prev) ? i.prev : null;   // data escolhida pelo técnico
     return r;
   });
   return o;
@@ -353,6 +356,8 @@ export function migrar(bruto) {
    (mantém a duração nova; as outras se ajustam em volta). */
 export function redistribuir(p, fixo) {
   if (!p || !p.pcpInicio || !p.pcpFim || !(p.checklist || []).length) return { ok: true };
+  // só vale para o checklist antigo (encadeado pela duração); com datas escolhidas, nada se move
+  if (p.checklist.some(Cronograma.manual)) return { ok: true };
   const lista = p.checklist, pausas = p.paralisacoes || [];
   const c = Cronograma.recalcular(p);
   const primeiro = lista.findIndex(function (i) { return !i.done; });
@@ -419,17 +424,13 @@ export function registrarChecklist(p, acao, tarefa, quem, de, para) {
 }
 
 /* ------------------------------------------- processos do projeto
-   O PM liga o que o projeto tem e dá início e fim a cada um. Caldeiraria tem
-   etapas (Montagem, Solda, Acabamento) e Ensaios tem tipos (EVS, L.P, P.M, U.S,
-   Teste de estanqueidade): o PM marca as que o projeto tem, cada uma com início
-   e fim; a janela do processo vai do 1º início ao último fim delas. Ensaios pode
-   ficar sem tipo (completa depois). Marcos: Emissão de SC MP (fixa a tarefa
-   "SC chapas" do checklist) e Emissão de PC MP (só um marco no cronograma).
-   A janela de produção (prodInicio → prodFim) que o resto do site usa vai do
-   1º início ao último fim dos processos. */
-export const PROCESSOS = ['cald', 'usi', 'ens', 'pint', 'dec', 'mont'];
-export const SIMBOLO_PROCESSO = { cald: '🔨', usi: '⚙️', ens: '🔬', pint: '🎨', dec: '🫧', mont: '🔧' };
-export const ETAPAS = { cald: ['montagem', 'solda', 'acabamento'], ens: ['evs', 'lp', 'pm', 'us', 'estanq'] };
+   O PM liga o que o projeto tem e dá início e fim a cada um (uma janela por
+   processo). Marcos: Emissão de SC MP (fixa a tarefa "SC chapas" do
+   checklist) e Previsão de entrega de MP (entra no Cronograma de
+   planejamento). A janela de produção (prodInicio → prodFim) que o resto do
+   site usa vai do 1º início ao último fim dos processos. */
+export const PROCESSOS = ['cald', 'usi', 'pint', 'mont'];
+export const SIMBOLO_PROCESSO = { cald: '🔨', usi: '⚙️', pint: '🎨', mont: '🔧' };
 
 function par(x) { return { on: !!(x && x.on), ini: x && dataValida(x.ini) ? x.ini : null, fim: x && dataValida(x.fim) ? x.fim : null }; }
 // Processos do projeto, normalizados; projeto antigo (sem a escolha): Cald + Usi com a janela de produção
@@ -439,60 +440,38 @@ export function processosDe(p) {
   PROCESSOS.forEach(function (k) {
     const x = tem ? (p.processos[k] || {}) : null;
     r[k] = tem ? par(x) : { on: k === 'cald' || k === 'usi', ini: p && p.prodInicio || null, fim: p && p.prodFim || null };
-    if (ETAPAS[k]) {
-      const et = {};
-      ETAPAS[k].forEach(function (e) { et[e] = par(x && x.etapas ? x.etapas[e] : null); });
-      r[k].etapas = et;
-      // janela do processo: das etapas marcadas (se tiverem datas)
-      const datas = ETAPAS[k].filter(function (e) { return et[e].on && et[e].ini && et[e].fim; });
-      if (r[k].on && datas.length) {
-        r[k].ini = datas.map(function (e) { return et[e].ini; }).sort()[0];
-        r[k].fim = datas.map(function (e) { return et[e].fim; }).sort().pop();
+    // projeto antigo com etapas (Montagem, Solda, Acabamento) e sem janela própria:
+    // a janela vai do 1º início ao último fim das etapas marcadas
+    if (r[k].on && !r[k].ini && !r[k].fim && x && x.etapas && typeof x.etapas === 'object') {
+      const et = Object.keys(x.etapas).map(function (e) { return par(x.etapas[e]); }).filter(function (y) { return y.on && y.ini && y.fim; });
+      if (et.length) {
+        r[k].ini = et.map(function (y) { return y.ini; }).sort()[0];
+        r[k].fim = et.map(function (y) { return y.fim; }).sort().pop();
       }
     }
   });
   return r;
 }
-// Marcos do projeto: { scMp, pcMp } (datas ou null)
+// Marcos do projeto: { scMp, entregaMp } (datas ou null)
 export function marcosDe(p) {
   const m = (p && p.marcos) || {};
-  return { scMp: dataValida(m.scMp) ? m.scMp : null, pcMp: dataValida(m.pcMp) ? m.pcMp : null };
+  return { scMp: dataValida(m.scMp) ? m.scMp : null, entregaMp: dataValida(m.entregaMp) ? m.entregaMp : null };
 }
-// Confere os processos ligados (e as etapas marcadas) e devolve a janela de produção
+// Confere os processos ligados e devolve a janela de produção
 export function validarProcessos(proc, entrega) {
   let ini = null, fim = null;
   const avisos = [];
-  const conferir = function (x, campo, nome) {
-    if (!!x.ini !== !!x.fim) return { ok: false, campos: [campo + '-' + (x.ini ? 'fim' : 'ini')], msg: T('fm.errProcPar', nome) };
-    if (x.ini && x.fim < x.ini) return { ok: false, campos: [campo + '-fim'], msg: T('fm.errProcOrdem', nome) };
-    return null;
-  };
   for (let n = 0; n < PROCESSOS.length; n++) {
     const k = PROCESSOS[n], x = proc[k];
     if (!x || !x.on) continue;
-    let datasProc = [];
-    if (ETAPAS[k]) {
-      for (let j = 0; j < ETAPAS[k].length; j++) {
-        const e = ETAPAS[k][j], y = (x.etapas || {})[e];
-        if (!y || !y.on) continue;
-        const erro = conferir(y, 'proc-' + k + '-' + e, T('proc.' + k) + ' — ' + T('etapa.' + e));
-        if (erro) return erro;
-        if (y.ini) datasProc.push([y.ini, y.fim]);
-      }
-    }
-    if (!datasProc.length) {
-      const erro = conferir(x, 'proc-' + k, T('proc.' + k));
-      if (erro) return erro;
-      if (x.ini) datasProc.push([x.ini, x.fim]);
-    }
-    datasProc.forEach(function (d) {
-      if (!ini || d[0] < ini) ini = d[0];
-      if (!fim || d[1] > fim) fim = d[1];
-    });
-    const fimK = datasProc.map(function (d) { return d[1]; }).sort().pop();
-    if (fimK && entrega && fimK > entrega) avisos.push(T('fm.avisoProcEntrega', T('proc.' + k), br(fimK), br(entrega)));
+    if (!!x.ini !== !!x.fim) return { ok: false, campos: ['proc-' + k + '-' + (x.ini ? 'fim' : 'ini')], msg: T('fm.errProcPar', T('proc.' + k)) };
+    if (x.ini && x.fim < x.ini) return { ok: false, campos: ['proc-' + k + '-fim'], msg: T('fm.errProcOrdem', T('proc.' + k)) };
+    if (!x.ini) continue;
+    if (!ini || x.ini < ini) ini = x.ini;
+    if (!fim || x.fim > fim) fim = x.fim;
+    if (entrega && x.fim > entrega) avisos.push(T('fm.avisoProcEntrega', T('proc.' + k), br(x.fim), br(entrega)));
   }
-  const fimCald = (function () { const c = proc.cald; if (!c || !c.on) return null; const l = (ETAPAS.cald.map(function (e) { const y = (c.etapas || {})[e]; return y && y.on ? y.fim : null; }).filter(Boolean)); return l.length ? l.sort().pop() : c.fim; })();
-  if (proc.pint && proc.pint.on && proc.pint.ini && fimCald && proc.pint.ini < fimCald) avisos.push(T('fm.avisoPintCald'));
+  const c = proc.cald;
+  if (proc.pint && proc.pint.on && proc.pint.ini && c && c.on && c.fim && proc.pint.ini < c.fim) avisos.push(T('fm.avisoPintCald'));
   return { ok: true, prodInicio: ini, prodFim: fim, avisos: avisos };
 }

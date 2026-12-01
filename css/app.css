@@ -298,16 +298,15 @@ html[data-tema="escuro"] .toast { border: 1px solid var(--line); }
 .notif-item .quando { font-family: var(--mono); font-size: 10.5px; flex-shrink: 0; }
 
 /* ================= CHECKLIST COMO CRONOGRAMA ================= */
-.crono-head { display: grid; grid-template-columns: 22px minmax(0,1fr) 58px 82px 82px 28px 24px; gap: 8px; align-items: center;
+.crono-head { display: grid; grid-template-columns: 22px minmax(0,1fr) 124px 82px 28px 24px; gap: 8px; align-items: center;
               padding: 0 4px 8px; font-size: 9.5px; font-weight: 700; letter-spacing: 0.05em; color: var(--ink-faint); }
-.crono-item { display: grid; grid-template-columns: 22px minmax(0,1fr) 58px 82px 82px 28px 24px; gap: 8px; align-items: center;
+.crono-item { display: grid; grid-template-columns: 22px minmax(0,1fr) 124px 82px 28px 24px; gap: 8px; align-items: center;
               padding: 7px 4px; border-bottom: 1px solid var(--line-soft); }
 .crono-item:hover { background: var(--bg-panel-alt); }
 .crono-item input[type=checkbox] { width: 16px; height: 16px; accent-color: var(--teal); }
 .crono-item .nome { font-size: 12.5px; display: flex; align-items: center; gap: 7px; min-width: 0; }
 .crono-item .nome span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .crono-item.done .nome span { text-decoration: line-through; color: var(--ink-faint); }
-.crono-item .dias { width: 100%; padding: 4px 6px; font-size: 11.5px; text-align: center; font-family: var(--mono); }
 .crono-item .data { font-family: var(--mono); font-size: 11px; text-align: right; }
 .crono-item .data.prev-atrasada { color: var(--rust); font-weight: 700; }
 .crono-item .data.prev-chegando { color: var(--amber-ink); font-weight: 700; }
@@ -334,7 +333,7 @@ kbd { font-family: var(--mono); font-size: 10.5px; background: var(--bg-panel-al
 .atalho-grupo:first-child { margin-top: 0; }
 
 @media (max-width: 900px) {
-  .crono-head, .crono-item { grid-template-columns: 22px minmax(0,1fr) 50px 72px 26px 24px; }
+  .crono-head, .crono-item { grid-template-columns: 22px minmax(0,1fr) 120px 26px 24px; }
   .crono-head .col-real, .crono-item .data.real { display: none; }
   .janelas { grid-template-columns: 1fr; }
 }
@@ -407,7 +406,6 @@ textarea { resize: vertical; min-height: 110px; line-height: 1.55; }
   body { background: #fff !important; color: #000; }
   .sidebar, .content-topbar, .actionbar, #toasts, .breadcrumb, .detail-actions-print-hide, .notif-panel,
   .crono-item .rm, .reagendar-box, #projetos-list-view { display: none !important; }
-  .crono-item .dias { border: none; background: transparent; }
   .content-area { padding: 0; }
   .card { box-shadow: none; border: 1px solid #999; break-inside: avoid; }
   .detail-grid { grid-template-columns: 1fr; }
@@ -1644,9 +1642,9 @@ tbody tr.linha-bloco-espera:hover td { background: var(--bg-panel-alt); }
 .hist-box { margin-top: 14px; border-top: 1px solid var(--line-soft); padding-top: 10px; }
 .hist-box summary { cursor: pointer; font-weight: 700; font-size: 12px; color: var(--ink-dim); text-transform: uppercase; letter-spacing: .05em; }
 .hist-box .hist { max-height: 260px; overflow-y: auto; margin-top: 8px; }
-.crono-nova { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 220px) 74px auto; gap: 8px; margin-top: 12px; }
-.crono-nova #detail-checklist-dias { text-align: center; }
-@media (max-width: 720px) { .crono-nova { grid-template-columns: 1fr 74px; } .crono-nova select, .crono-nova .btn { grid-column: span 2; } }
+.crono-nova { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 220px) 136px auto; gap: 8px; margin-top: 12px; }
+@media (max-width: 720px) { .crono-nova { grid-template-columns: 1fr 136px; } .crono-nova select, .crono-nova .btn { grid-column: span 2; } }
+.crono-aviso { color: var(--amber-ink); margin-top: 8px; }
 .crono-dica { margin-top: 6px; }
 .crono-item input.data-ed { font: inherit; font-size: 11.5px; padding: 2px 4px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg-panel); color: var(--ink); width: 100%; min-width: 0; text-align: right; }
 
@@ -1878,6 +1876,20 @@ th button { justify-content: center; }
 .cp-mono { font-family: var(--mono); font-size: 12px; }
 .cp-vazio { color: var(--ink-faint); }
 .cp-pc-data { color: var(--cp-pc); font-weight: 600; }
+/* datas que a Gerência e o GP mudam direto no cronograma */
+.cp-ed { background: none; border: 0; padding: 2px 4px; margin: -2px -4px; font: inherit; color: inherit; cursor: pointer; border-radius: 4px;
+  text-decoration: underline dotted var(--ink-faint); text-underline-offset: 3px; }
+.cp-ed:hover, .cp-ed:focus-visible { background: var(--bg-panel-alt); text-decoration-color: var(--ink-dim); }
+.cp-editor { position: fixed; z-index: 60; background: var(--bg-panel); border: 1px solid var(--line); border-radius: 10px;
+  box-shadow: 0 8px 28px rgba(15, 23, 46, .18); padding: 12px 14px; min-width: 240px; }
+.cp-ed-tit { font-size: 12.5px; color: var(--ink-dim); margin-bottom: 8px; }
+.cp-ed-tit b { color: var(--ink); }
+.cp-ed-campos { display: flex; gap: 10px; flex-wrap: wrap; }
+.cp-ed-campo { display: flex; flex-direction: column; gap: 3px; font-size: 11px; font-weight: 600; color: var(--ink-faint); text-transform: uppercase; }
+.cp-ed-erro { color: var(--rust); font-size: 12px; min-height: 0; margin-top: 6px; }
+.cp-ed-erro:empty { display: none; }
+.cp-ed-botoes { display: flex; justify-content: flex-end; gap: 8px; margin-top: 10px; }
+@media print { .cp-ed { text-decoration: none; } .cp-editor { display: none; } }
 .cp-st { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: 11.5px; font-weight: 600; }
 .cp-st-emdia { background: var(--green-bg); color: var(--green); }
 .cp-st-atrasado { background: var(--rust-bg); color: var(--rust); }

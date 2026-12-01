@@ -32,7 +32,7 @@ test('checklist padrão: lista da equipe ou a de fábrica, normalizada', () => {
   const l = Projeto.listaPadrao([{ t: '  Receber   desenho ', dias: 3.4 }, { t: '' }, { t: 'Liberar', dias: 500 }]);
   assert.deepEqual(l, [{ t: 'Receber desenho', dias: 3 }, { t: 'Liberar', dias: 90 }]);
   const c = Projeto.checklistNovo([{ t: 'A', dias: 2 }]);
-  assert.deepEqual(c, [{ t: 'A', dias: 2, done: false, doneAt: null, obs: '', obsEm: null }]);
+  assert.deepEqual(c, [{ t: 'A', dias: 0, done: false, doneAt: null, obs: '', obsEm: null, prev: null }]);   // sem data: o técnico escolhe
 });
 
 test('checklist padrão: resumo das mudanças do editor', () => {

@@ -57,7 +57,7 @@ test('próximo passo: sugestão pela planilha e grupo da peça pronta', () => {
   assert.equal(Prod.passoSugerido(usi, [usi]), 'embarque');
   const pronta = (passo) => Fin.pecas([{ ...usi, status: 'aprovada', encerradaEm: 'x', finalizadoEm: 'x', proximoPasso: passo }])[0];
   assert.deepEqual(['pintura', 'decapagem', 'servicoExterno', 'embarque', 'usinagem'].map((p) => Fin.grupo(pronta(p))),
-    ['pintura', 'decapagem', 'servicoExterno', 'expedicao', 'semDestino']);
+    ['pintura', 'semDestino', 'servicoExterno', 'expedicao', 'semDestino']);   // decapagem não é mais destino
 });
 
 import * as ProgD from '../js/dominio/programacao.js';

@@ -12,10 +12,12 @@ import { chave } from './planilha.js';
 import { statusOp } from './producao.js';
 import { encerrada } from './programacao.js';
 
-export const DESTINOS = ['expedicao', 'montagem', 'pintura', 'decapagem', 'servicoExterno'];
-export const GRUPOS = ['expedicao', 'montagem', 'pintura', 'decapagem', 'servicoExterno', 'semDestino'];
+export const DESTINOS = ['expedicao', 'montagem', 'pintura', 'servicoExterno'];
+export const GRUPOS = ['expedicao', 'montagem', 'pintura', 'servicoExterno', 'semDestino'];
+// "todas": as peças prontas de qualquer destino (a tela Finalizadas)
+export const TODAS = 'todas';
 // próximo passo que o CQ escolheu → grupo da peça pronta (embarque = expedição)
-const DO_PASSO = { pintura: 'pintura', decapagem: 'decapagem', servicoExterno: 'servicoExterno', embarque: 'expedicao' };
+const DO_PASSO = { pintura: 'pintura', servicoExterno: 'servicoExterno', embarque: 'expedicao' };
 
 function chavePeca(o) { return o.projetoId + '|' + chave(o.desenho) + '|' + chave(o.posicao); }
 
@@ -54,14 +56,17 @@ export function pecas(ops) {
 }
 
 // Grupo da peça pronta: o destino ou "semDestino".
-export function grupo(peca) { return peca.destino || 'semDestino'; }
+export function grupo(peca) { return DESTINOS.indexOf(peca.destino) >= 0 ? peca.destino : 'semDestino'; }
+// a peça pronta está no grupo pedido ("todas" = qualquer um)
+function noGrupo(peca, g) { return g === TODAS || grupo(peca) === g; }
 
 // Contagem das peças prontas por grupo (só de projetos abertos, se informado).
 export function contagem(lista, projetoAberto) {
-  const r = { expedicao: 0, montagem: 0, pintura: 0, decapagem: 0, servicoExterno: 0, semDestino: 0 };
+  const r = { expedicao: 0, montagem: 0, pintura: 0, servicoExterno: 0, semDestino: 0, todas: 0 };
   (lista || []).forEach(function (p) {
     if (!p.pronta || (projetoAberto && !projetoAberto(p.projetoId))) return;
     r[grupo(p)]++;
+    r.todas++;
   });
   return r;
 }
@@ -76,7 +81,7 @@ export function commessas(lista, g, projetoAberto) {
     if (projetoAberto && !projetoAberto(p.projetoId)) return;
     const c = por[p.projetoId] = por[p.projetoId] || { projetoId: p.projetoId, commessa: p.commessa, cliente: p.cliente, descricaoProjeto: p.descricaoProjeto, prontas: 0, total: 0 };
     c.total++;
-    if (p.pronta && grupo(p) === g) c.prontas++;
+    if (p.pronta && noGrupo(p, g)) c.prontas++;
   });
   return Object.keys(por).map(function (k) { return por[k]; }).filter(function (c) { return c.prontas > 0; })
     .sort(function (a, b) { return String(a.commessa).localeCompare(String(b.commessa), 'pt-BR', { numeric: true }); });
@@ -88,7 +93,7 @@ export function commessas(lista, g, projetoAberto) {
  */
 export function itensDaCommessa(lista, projetoId, g) {
   return (lista || []).filter(function (p) { return p.projetoId === projetoId; }).map(function (p) {
-    const sit = !p.pronta ? 'emProducao' : (grupo(p) === g ? 'disponivel' : 'outroDestino');
+    const sit = !p.pronta ? 'emProducao' : (noGrupo(p, g) ? 'disponivel' : 'outroDestino');
     return Object.assign({}, p, { situacao: sit });
   }).sort(function (a, b) {
     const ord = { disponivel: 0, emProducao: 1, outroDestino: 2 };

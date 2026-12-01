@@ -44,33 +44,22 @@ function situacao(item, fim, inicio, h, alerta, parado) {
   return 'planejada';
 }
 
-// Devolve o cronograma calculado do projeto, sem alterar os dados gravados.
-export function recalcular(p) {
-  const h = hoje();
-  // ainda sem janela do PCP (aguardando cronograma): nada a encadear nem alarmar
-  if (!p.pcpInicio) {
-    const itens = (p.checklist || []).map(function (item, idx) {
-      return { idx: idx, t: item.t, dias: Math.max(0, Number(item.dias) || 0), done: !!item.done, doneAt: item.doneAt || null,
-        inicio: null, fim: null, situacao: item.done ? 'concluida' : 'planejada', atrasoDias: 0 };
-    });
-    return { itens: itens, fimPrevisto: null, concluido: itens.length > 0 && itens.every(function (i) { return i.done; }),
-      estouro: 0, duracaoTotal: 0, pausas: p.paralisacoes || [], proxima: itens.find(function (i) { return !i.done; }) || null };
-  }
-  const alerta = Number(prefs.alertaTarefa) || 2;
-  // enquanto o projeto está parado o cronograma congela — o tempo de
-  // paralisação não é contado contra as tarefas
-  const pausas = p.paralisacoes || [];
+const ehData = function (s) { return /^\d{4}-\d{2}-\d{2}$/.test(s || ''); };
+// Tarefa com data escolhida pelo técnico: tem o campo "prev" (data ou null =
+// ainda sem data). Tarefa antiga (de antes das datas manuais) não tem o campo
+// e mostra a data do encadeamento antigo até o técnico mexer no checklist.
+export function manual(item) { return !!item && Object.prototype.hasOwnProperty.call(item, 'prev'); }
+
+// Encadeamento antigo (pela duração em dias): só para as tarefas antigas.
+function encadeado(p, pausas) {
   let fimAnterior = null;
-  const itens = (p.checklist || []).map(function (item, idx) {
-    let dias = Math.max(0, Number(item.dias) || 0);
+  return (p.checklist || []).map(function (item) {
+    const dias = Math.max(0, Number(item.dias) || 0);
     let inicio, fim;
-    if (!item.done && /^\d{4}-\d{2}-\d{2}$/.test(item.fixo || '')) {
-      // 📌 tarefa com data fixa (ex.: "SC chapas" = Emissão de SC MP): termina nessa data
+    if (!item.done && ehData(item.fixo)) {
       inicio = proximoUtil(fimAnterior ? addDias(fimAnterior, 1) : p.pcpInicio, pausas);
       fim = item.fixo < inicio ? inicio : item.fixo;
-      dias = duracaoUtil(inicio, fim, pausas);
     } else if (dias === 0) {
-      // duração 0 = fecha no mesmo dia da tarefa anterior
       inicio = fim = fimAnterior || proximoUtil(p.pcpInicio, pausas);
     } else {
       inicio = proximoUtil(fimAnterior ? addDias(fimAnterior, 1) : p.pcpInicio, pausas);
@@ -78,24 +67,66 @@ export function recalcular(p) {
     }
     if (item.done && item.doneAt) fim = item.doneAt;
     fimAnterior = fim;
+    return fim;
+  });
+}
+
+// Devolve o cronograma calculado do projeto, sem alterar os dados gravados.
+// A data de cada tarefa é a que o técnico escolheu ("prev"); "SC chapas" fica
+// sempre na Emissão de SC MP do cadastro (📌, "fixo"); a concluída, na data
+// em que foi feita. O início de uma tarefa é o dia seguinte à anterior com
+// data (ou o início do PCP), só para os desenhos.
+export function recalcular(p) {
+  const h = hoje();
+  const alerta = Number(prefs.alertaTarefa) || 2;
+  const pausas = p.paralisacoes || [];
+  const lista = p.checklist || [];
+  const antigo = p.pcpInicio && lista.some(function (i) { return !manual(i); }) ? encadeado(p, pausas) : [];
+  let fimAnterior = null;
+  const itens = lista.map(function (item, idx) {
+    const fixo = !item.done && ehData(item.fixo) ? item.fixo : null;
+    let fim = item.done && item.doneAt ? item.doneAt
+      : fixo || (manual(item) ? (ehData(item.prev) ? item.prev : null) : (antigo[idx] || null));
+    let inicio = null;
+    if (fim) {
+      inicio = fimAnterior && fimAnterior < fim ? proximoUtil(addDias(fimAnterior, 1), pausas) : (p.pcpInicio && p.pcpInicio < fim ? proximoUtil(p.pcpInicio, pausas) : fim);
+      if (inicio > fim) inicio = fim;
+      fimAnterior = fim;
+    }
     return {
-      idx: idx, t: item.t, dias: dias, done: !!item.done, doneAt: item.doneAt || null, fixo: item.done ? null : (item.fixo || null),
-      inicio: inicio, fim: fim,
-      situacao: situacao(item, fim, inicio, h, alerta, p.status === 'paralisado'),
-      atrasoDias: (!item.done && fim < h) ? difDias(fim, h) : 0
+      idx: idx, t: item.t, dias: fim && inicio ? duracaoUtil(inicio, fim, pausas) : 0, done: !!item.done, doneAt: item.doneAt || null, fixo: fixo,
+      inicio: inicio, fim: fim, semData: !fim,
+      situacao: !fim ? (item.done ? 'concluida' : (p.status === 'paralisado' && p.pcpInicio ? 'parada' : 'planejada'))
+        : situacao(item, fim, inicio, h, alerta, p.status === 'paralisado'),
+      atrasoDias: (fim && !item.done && fim < h) ? difDias(fim, h) : 0
     };
   });
-  const fimPrevisto = itens.length ? itens[itens.length - 1].fim : p.pcpInicio;
+  const datas = itens.map(function (i) { return i.fim; }).filter(Boolean).sort();
+  const fimPrevisto = datas.length ? datas[datas.length - 1] : null;
   const concluido = itens.length > 0 && itens.every(function (i) { return i.done; });
+  const comeco = p.pcpInicio || datas[0] || null;
   return {
     itens: itens,
     fimPrevisto: fimPrevisto,
     concluido: concluido,
-    estouro: (p.pcpFim && fimPrevisto > p.pcpFim) ? difDias(p.pcpFim, fimPrevisto) : 0,
-    duracaoTotal: itens.length ? duracaoUtil(itens[0].inicio, fimPrevisto, pausas) : 0,
+    semData: itens.filter(function (i) { return i.semData && !i.done; }).length,
+    estouro: (p.pcpFim && fimPrevisto && fimPrevisto > p.pcpFim) ? difDias(p.pcpFim, fimPrevisto) : 0,
+    duracaoTotal: comeco && fimPrevisto && comeco <= fimPrevisto ? duracaoUtil(comeco, fimPrevisto, pausas) : 0,
     pausas: pausas,
     proxima: itens.find(function (i) { return !i.done; }) || null
   };
+}
+
+// Tarefas antigas viram tarefas de data escolhida, com a data que mostravam
+// (chamado antes de o técnico mexer no checklist, para nada mudar de lugar).
+export function fixarDatasAntigas(p) {
+  const lista = p.checklist || [];
+  if (!lista.some(function (i) { return !manual(i); })) return;
+  const c = recalcular(p);
+  lista.forEach(function (item, k) {
+    if (manual(item)) return;
+    item.prev = item.done || ehData(item.fixo) ? null : (c.itens[k].fim || null);
+  });
 }
 
 // O cálculo é puro (mesmo projeto + mesmas preferências + mesmo dia = mesmo
